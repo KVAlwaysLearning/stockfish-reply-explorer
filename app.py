@@ -3,7 +3,8 @@
 Runs native Stockfish (full NNUE network) on the server and streams the
 analysis to the page in static/index.html.
 
-GET /api/analyse?fen=...&depth=16&lines=5   ->  Server-Sent Events
+GET /api/analyse?fen=...&depth=16&lines=5&time=0.5   ->  Server-Sent Events
+  (time = most seconds to think; 0 = until the depth is reached)
   hello  {name, threads, hash_mb}
   lines  {depth, lines:[{cp, mate, pv}, ...]}   after each finished depth;
          line 1 is the best move for the side to move, line 2 the second best...
@@ -107,7 +108,7 @@ def sse(obj) -> str:
 
 
 @app.get("/api/analyse")
-async def analyse(request: Request, fen: str = Query(...), depth: int = 16, lines: int = 1):
+async def analyse(request: Request, fen: str = Query(...), depth: int = 16, lines: int = 1, time: float = 0):
     global current
     if engine is None:
         return StreamingResponse(iter([sse({"type": "error", "msg": engine_error or "No engine"})]),
@@ -122,12 +123,14 @@ async def analyse(request: Request, fen: str = Query(...), depth: int = 16, line
                                  media_type="text/event-stream")
     depth = max(1, min(depth, MAX_DEPTH))
     k = max(1, min(lines, board.legal_moves.count() or 1))
+    # stop at the depth or the time limit, whichever comes first
+    limit = chess.engine.Limit(depth=depth, time=min(time, 120) if time > 0 else None)
 
     out: asyncio.Queue = asyncio.Queue()
 
     async def run():
         async with lock:
-            with await engine.analysis(board, chess.engine.Limit(depth=depth), multipv=k) as an:
+            with await engine.analysis(board, limit, multipv=k) as an:
                 last = 0
                 async for info in an:
                     d = info.get("depth")

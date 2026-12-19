@@ -165,8 +165,9 @@ select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--l
         <button id="reset" type="button">New game</button>
         <button id="edit" type="button">Edit board</button>
       </div>
-      <div class="row"><label for="depth">Depth</label><select id="depth"><option>10</option><option>12</option><option>14</option><option selected>16</option><option>18</option><option>20</option><option>22</option><option>24</option></select></div>
-      <p class="small"><b>Depth</b> is how far ahead Stockfish looks, in single moves: 16 is about 8 moves for each side. Results show at once and sharpen as it goes deeper.</p>
+      <div class="row"><label for="ttime">Think time</label><select id="ttime"><option value="0.5" selected>0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="0">No limit</option></select></div>
+      <div class="row"><label for="depth">Max depth</label><select id="depth"><option>10</option><option>12</option><option>14</option><option>16</option><option>18</option><option selected>20</option><option>22</option><option>24</option><option>30</option></select></div>
+      <p class="small">Stockfish stops at the <b>think time</b> or the <b>max depth</b>, whichever comes first. Depth is how far ahead it looks, in single moves: 16 is about 8 moves for each side. More time or a faster server means more depth and better moves.</p>
     </div>
     <div id="editor" class="card" hidden>
       <h3>Edit board: pick a piece, then tap squares. Tap a piece again to remove it. Drag to move.</h3>
@@ -251,7 +252,8 @@ const store = {get(k, d) { try { const v = localStorage.getItem('rx.' + k); retu
 $('tBoards').checked = store.get('boards', true);
 $('nBoards').value = store.get('nBoards', 10);
 $('tArrows').checked = store.get('arrows', false);
-$('depth').value = store.get('depth', 16);
+$('depth').value = store.get('maxDepth', 20);
+$('ttime').value = store.get('ttime', '0.5');
 auto = store.get('auto', ''); $('auto').value = auto;
 const nBoards = () => $('tBoards').checked ? +$('nBoards').value : 0;
 const wantLines = () => Math.max(1, nBoards(), $('tArrows').checked ? 5 : 0, $('tAll').checked ? 999 : 0);
@@ -296,17 +298,24 @@ function drawBoard() {
 }
 
 /* arrows in an 80x80 board space (10 per square) */
-function arrow(from, to, color, w = 2.3, op = .88) {
+function arrow(from, to, color, w = 2.3, op = .88, dash = '') {
   const c = sq => { let f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; if (flip) { f = 7 - f; r = 7 - r; } return [f * 10 + 5, r * 10 + 5]; };
   const [x1, y1] = c(from), [x2, y2] = c(to);
   const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
   const sx = x1 + ux * 1.5, sy = y1 + uy * 1.5, tx = x2 - ux * 0.6, ty = y2 - uy * 0.6;
   const hl = w * 1.7, bx = tx - ux * hl, by = ty - uy * hl, px = -uy * w * 1.15, py = ux * w * 1.15;
-  return `<g opacity="${op}"><line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${tx},${ty} ${bx + px},${by + py} ${bx - px},${by - py}" fill="${color}"/></g>`;
+  return `<g opacity="${op}"><line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/><polygon points="${tx},${ty} ${bx + px},${by + py} ${bx - px},${by - py}" fill="${color}"/></g>`;
 }
 const toMove = u => ({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]});
-function drawArrows() {
+function lastArrows(w = 0.75) {             // the last two moves: latest solid, the one before dashed
+  const h = game.history({verbose: true});
   let s = '';
+  if (h.length > 1) s += arrow(h[h.length - 2].from, h[h.length - 2].to, '#141414', w * 0.85, .55, '1.4 1.2');
+  if (h.length) s += arrow(h[h.length - 1].from, h[h.length - 1].to, '#141414', w, .85);
+  return s;
+}
+function drawArrows() {
+  let s = editing ? '' : lastArrows();
   if (!editing && !engineTurn() && analysedFen === game.fen()) {
     if ($('tArrows').checked) {
       // five strongest moves for the side to move, each with its answer in the same colour, see-through
@@ -426,7 +435,8 @@ $('auto').onchange = () => {
 };
 $('flip').onclick = () => { flip = !flip; drawBoard(); drawMinis(); drawEval(); };
 $('reset').onclick = () => { if (editing) return; game.reset(); last = null; sel = null; changed(); };
-$('depth').onchange = () => { store.set('depth', +$('depth').value); analyse(); };
+$('depth').onchange = () => { store.set('maxDepth', +$('depth').value); analyse(); };
+$('ttime').onchange = () => { store.set('ttime', $('ttime').value); analyse(); };
 for (const id of ['tBoards', 'nBoards', 'tArrows', 'tAll']) $(id).onchange = () => {
   store.set('boards', $('tBoards').checked); store.set('nBoards', +$('nBoards').value); store.set('arrows', $('tArrows').checked);
   $('frame').classList.toggle('noboards', !$('tBoards').checked);
@@ -455,7 +465,7 @@ function boardToMap(g) {
 }
 $('edit').onclick = () => {
   if (es) { es.close(); es = null; }
-  editing = true; edit = boardToMap(game); setTurn(game.turn()); sel = null; picked = -1;
+  finished = true; editing = true; edit = boardToMap(game); setTurn(game.turn()); sel = null; picked = -1;
   $('normal').style.display = 'none'; $('editor').hidden = false; $('editErr').textContent = '';
   drawPalette(); drawBoard(); drawMinis();
   $('head').textContent = 'Editing the board'; $('stat').textContent = 'Analysis paused';
@@ -516,7 +526,7 @@ $('copy').onclick = e => copy(game.pgn(), e.currentTarget);
 $('copyfen').onclick = e => copy(game.fen(), e.currentTarget);
 
 /* ---------- analysis: one multi-line Stockfish search on the server, streamed ---------- */
-let es = null, gen = 0, engineInfo = null, failed = false, target = 16;
+let es = null, gen = 0, engineInfo = null, failed = false, target = 16, tlimit = 0.5, t0 = 0, finished = false, tick = null;
 const value = l => l.mate != null ? (l.mate > 0 ? 1e5 - l.mate : -1e5 - l.mate) : l.cp;
 const neg = l => ({cp: l.cp == null ? null : -l.cp, mate: l.mate == null ? null : -l.mate, pv: l.pv});
 const scoreText = l => l.mate != null ? (l.mate > 0 ? 'M' + l.mate : '-M' + (-l.mate)) : (l.cp >= 0 ? '+' : '') + (l.cp / 100).toFixed(2);
@@ -537,10 +547,13 @@ function analyse() {
   if (es) { es.close(); es = null; }
   lines = []; best = null; depthDone = 0; picked = -1;
   const fen = game.fen(), h = game.history();
-  analysedFen = fen; target = +$('depth').value;
+  analysedFen = fen; target = +$('depth').value; tlimit = +$('ttime').value; t0 = performance.now(); finished = false;
+  clearInterval(tick); tick = setInterval(() => { if (finished || gen !== myGenT) clearInterval(tick); else drawStatus(); }, 100);
+  const myGenT = gen;
   $('best').textContent = '…'; $('playBest').disabled = true;
   const mover = NAME[game.turn()];
   if (game.game_over()) {
+    finished = true;
     $('head').textContent = 'Game over'; $('best').textContent = '—'; $('stat').textContent = 'Take back a move or edit the board to keep exploring.';
     drawAll(); return;
   }
@@ -551,7 +564,7 @@ function analyse() {
   $('head').textContent = thinking ? `Stockfish (${mover}) is thinking${lastMove}` : k === 1 ? `${mover} to move${lastMove}` : `${mover}'s ${k >= 999 ? 'every ' + word.slice(0, -1) : 'best ' + Math.min(k, game.moves().length) + ' ' + word}${lastMove}`;
   drawAll();
   const myGen = gen;
-  const src = new EventSource(`${API}?fen=${encodeURIComponent(fen)}&depth=${target}&lines=${Math.min(k, 500)}`);
+  const src = new EventSource(`${API}?fen=${encodeURIComponent(fen)}&depth=${target}&lines=${Math.min(k, 500)}&time=${tlimit}`);
   es = src;
   src.onmessage = e => {
     if (myGen !== gen) { src.close(); return; }
@@ -559,13 +572,13 @@ function analyse() {
     if (m.type === 'hello') { engineInfo = m; failed = false; drawStatus(); }
     else if (m.type === 'lines') { lines = m.lines.filter(l => l.pv.length); depthDone = m.depth; best = lines[0] || null; drawAll(); }
     else if (m.type === 'done') {
-      src.close(); depthDone = target; drawStatus();
+      src.close(); finished = true; drawStatus();
       if (thinking && best) setTimeout(() => { if (myGen === gen && engineTurn()) play(toMove(best.pv[0]), false, true); }, 250);
     }
     else if (m.type === 'error') { src.close(); failed = true; $('stat').textContent = 'Server: ' + m.msg; }
   };
   src.onerror = () => {
-    if (myGen !== gen || depthDone >= target) return;
+    if (myGen !== gen || finished) return;
     src.close(); failed = true;
     $('stat').textContent = 'Lost the connection to the server (it may be waking up). Change depth or make a move to retry.';
   };
@@ -577,12 +590,15 @@ function pvLast() {             // e.g. "3. Bb5" or "3… a6" for the move just 
 
 function drawAll() { drawBest(); drawEval(); drawMinis(); drawLegend(); drawList(); drawPick(); drawArrows(); drawStatus(); }
 function drawStatus() {
-  $('prog').firstChild.style.width = (target ? 100 * Math.min(depthDone, target) / target : 0) + '%';
+  const secs = (performance.now() - t0) / 1000;
+  const pct = finished ? 100 : Math.max(target ? depthDone / target : 0, tlimit ? secs / tlimit : 0) * 100;
+  $('prog').firstChild.style.width = Math.min(100, pct) + '%';
   if (failed || editing || game.game_over()) return;
-  if (!engineInfo) { $('stat').textContent = 'Connecting to the analysis server (a sleeping free server can take up to a minute)…'; return; }
+  if (!engineInfo && !finished) { $('stat').textContent = 'Connecting to the analysis server (a sleeping free server can take up to a minute)…'; return; }
   const eng = `${engineInfo.name} · ${engineInfo.threads} CPU${engineInfo.threads > 1 ? 's' : ''}`;
-  $('stat').textContent = engineTurn() ? `Stockfish is thinking · depth ${depthDone} of ${target} · ${eng}`
-    : depthDone >= target ? `Done · depth ${target} · ${eng}` : `Depth ${depthDone} of ${target} · ${eng}`;
+  const took = finished ? ` in ${secs.toFixed(1)} s` : '';
+  $('stat').textContent = engineTurn() ? `Stockfish is thinking · depth ${depthDone} · ${eng}`
+    : finished ? `Done · depth ${depthDone}${took} · ${eng}` : `Depth ${depthDone} · ${secs.toFixed(1)} s · ${eng}`;
 }
 function drawBest() {
   const t = engineTurn();
@@ -642,7 +658,7 @@ function drawMinis() {
     el.setAttribute('role', 'button'); el.tabIndex = 0;
     const rs = sanOf(fen, l.pv[0]), as = a ? sanOf(after.fen(), l.pv[1]) : '';
     el.setAttribute('aria-label', `${i + 1}. ${rs}${a ? ', answer ' + as : ''}`);
-    el.innerHTML = `<div class="tc"><b>${i + 1}</b><span>${esc(scoreText(neg(l)))}</span></div>${miniSvg(fen, arrow(m.from, m.to, '#ff5a2e') + (a ? arrow(a.from, a.to, '#2f7dff') : ''))}
+    el.innerHTML = `<div class="tc"><b>${i + 1}</b><span>${esc(scoreText(neg(l)))}</span></div>${miniSvg(fen, lastArrows(1) + arrow(m.from, m.to, '#ff5a2e') + (a ? arrow(a.from, a.to, '#2f7dff') : ''))}
       <div class="cap"><span class="mv"><span class="th">${esc(rs)}</span>${a ? ` → <span class="me">${esc(as)}</span>` : ''}</span><button class="go" type="button" data-play="${i}">Play</button></div>`;
   });
 }
