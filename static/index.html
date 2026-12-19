@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stockfish reply explorer</title>
-<meta name="claude:search" content="A chess analysis board where you move pieces for both sides or set up any position. Stockfish on a server shows its best move as a golden arrow, an evaluation bar with the score for both sides, optional coloured arrows for the opponent's five best moves with their answers, and optional small boards for the strongest replies.">
+<meta name="claude:search" content="A chess analysis board where you move pieces for both sides, play against Stockfish, or set up any position. Stockfish on a server shows its best move as a golden arrow, an evaluation bar with the score for both sides, optional coloured arrows for the opponent's five best moves with their answers, and optional small boards for the strongest replies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap">
 <style>
@@ -31,7 +31,7 @@ header p{margin:0;color:var(--muted);max-width:76ch;font-size:14px}
 </style>
 <header>
   <h1>Reply explorer</h1>
-  <p>Play both sides or set up any position. Stockfish on the server shows its best move (<span class="gd">golden arrow</span>) and, if you switch them on, the other side's strongest replies with your best answers.</p>
+  <p>Play both sides, play against Stockfish, or set up any position. Stockfish on the server shows its best move (<span class="gd">golden arrow</span>) and, if you switch them on, the other side's strongest replies with your best answers.</p>
 </header>
 <div id="bar"><h2 id="head">Connecting…</h2><span id="stat">Connecting to the analysis server</span><span id="prog"><i></i></span></div>
 
@@ -148,7 +148,8 @@ select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--l
   </div>
   <aside id="ctrl" aria-label="Controls">
     <div id="normal" style="display:contents">
-      <button id="playBest" class="gold" type="button" disabled><span>Play best move</span><b id="best">…</b></button>
+      <div class="card"><div class="row"><label for="auto" style="color:var(--ink);font-weight:600">Stockfish plays</label><select id="auto"><option value="">Nobody</option><option value="w">White</option><option value="b">Black</option></select></div></div>
+      <button id="playBest" class="gold" type="button" disabled><span id="bestLbl">Play best move</span><b id="best">…</b></button>
       <div id="pick" class="card" aria-live="polite"></div>
       <div class="card">
         <label class="tog" for="tBoards">Reply boards <input type="checkbox" id="tBoards" checked></label>
@@ -239,6 +240,8 @@ const game = new Chess();
 let flip = false, sel = null, last = null, tab = 'p1';
 let lines = [], depthDone = 0, best = null, picked = -1, analysedFen = '';
 let editing = false, edit = {}, tool = 'wp', editTurn = 'w';
+let auto = '';                                   // '', 'w' or 'b': the side Stockfish plays by itself
+const engineTurn = () => !!auto && auto === game.turn() && !game.game_over() && !editing;
 
 $('pdefs').innerHTML = Object.keys(PIECE).map(k => `<symbol id="p${k}" viewBox="0 0 45 45" width="10" height="10"><image href="${PIECE[k]}" width="45" height="45"/></symbol>`).join('');
 
@@ -249,6 +252,7 @@ $('tBoards').checked = store.get('boards', true);
 $('nBoards').value = store.get('nBoards', 10);
 $('tArrows').checked = store.get('arrows', false);
 $('depth').value = store.get('depth', 16);
+auto = store.get('auto', ''); $('auto').value = auto;
 const nBoards = () => $('tBoards').checked ? +$('nBoards').value : 0;
 const wantLines = () => Math.max(1, nBoards(), $('tArrows').checked ? 5 : 0, $('tAll').checked ? 999 : 0);
 
@@ -287,7 +291,7 @@ function drawBoard() {
   board.classList.toggle('edit', editing);
   $('turn').innerHTML = editing ? `<b>Editing</b> · ${NAME[editTurn]} to move when you press Done`
     : game.game_over() ? `<b>Game over</b> · ${game.in_checkmate() ? NAME[game.turn() === 'w' ? 'b' : 'w'] + ' wins by checkmate' : 'Draw'}`
-    : `<b>${NAME[game.turn()]} to move</b>${inCheck ? ' · check' : ''} · move ${+game.fen().split(' ')[5]}`;
+    : `<b>${NAME[game.turn()]} to move</b>${engineTurn() ? ' (Stockfish)' : auto ? ' (you)' : ''}${inCheck ? ' · check' : ''} · move ${+game.fen().split(' ')[5]}`;
   drawArrows();
 }
 
@@ -303,7 +307,7 @@ function arrow(from, to, color, w = 2.3, op = .88) {
 const toMove = u => ({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]});
 function drawArrows() {
   let s = '';
-  if (!editing && analysedFen === game.fen()) {
+  if (!editing && !engineTurn() && analysedFen === game.fen()) {
     if ($('tArrows').checked) {
       // five strongest moves for the side to move, each with its answer in the same colour, see-through
       lines.slice(0, 5).forEach((l, i) => {
@@ -334,8 +338,9 @@ board.addEventListener('pointerdown', e => {
     else placeAt(sq);
     return;
   }
+  if (engineTurn()) return;
   if (sel && sel !== sq && game.moves({square: sel, verbose: true}).some(m => m.to === sq)) { tryMove(sel, sq, true); return; }
-  if (p && p.color === game.turn() && !game.game_over()) {
+  if (p && p.color === game.turn() && !game.game_over() && !engineTurn()) {
     sel = sq; drawBoard();
     drag = {from: sq, id: e.pointerId, moved: false, x: e.clientX, y: e.clientY};
     startGhost(e, p);
@@ -399,7 +404,8 @@ function play(m, quiet, glide) {
 }
 function changed(glided) { picked = -1; drawBoard(); slide(glided); drawMoves(); analyse(); }
 function playPair(l) {                        // their move glides in, then the answer
-  if (!l || moving) return;
+  if (!l || moving || engineTurn()) return;
+  if (auto) { play(toMove(l.pv[0]), false, true); return; }   // Stockfish answers by itself
   const first = play(toMove(l.pv[0]), true); if (!first) return;
   picked = -1; drawBoard(); slide(first); drawMoves();
   if (!l.pv[1]) { analyse(); return; }
@@ -407,8 +413,17 @@ function playPair(l) {                        // their move glides in, then the 
   setTimeout(() => { moving = false; const second = play(toMove(l.pv[1]), true); changed(second || null); }, still.matches ? 0 : 420);
 }
 
-$('playBest').onclick = () => { if (best && analysedFen === game.fen()) play(toMove(best.pv[0]), false, true); };
-$('undo').onclick = () => { if (editing || !game.undo()) return; const h = game.history({verbose: true}); last = h[h.length - 1] || null; sel = null; changed(); };
+$('playBest').onclick = () => { if (best && analysedFen === game.fen() && !engineTurn()) play(toMove(best.pv[0]), false, true); };
+$('undo').onclick = () => {
+  if (editing || !game.undo()) return;
+  if (engineTurn() && game.history().length) game.undo();     // take back Stockfish's move and yours
+  const h = game.history({verbose: true}); last = h[h.length - 1] || null; sel = null; changed();
+};
+$('auto').onchange = () => {
+  auto = $('auto').value; store.set('auto', auto);
+  if (auto) flip = auto === 'w';                               // your side at the bottom
+  drawBoard(); changed();
+};
 $('flip').onclick = () => { flip = !flip; drawBoard(); drawMinis(); drawEval(); };
 $('reset').onclick = () => { if (editing) return; game.reset(); last = null; sel = null; changed(); };
 $('depth').onchange = () => { store.set('depth', +$('depth').value); analyse(); };
@@ -530,9 +545,10 @@ function analyse() {
     drawAll(); return;
   }
   const lastMove = h.length ? ` after ${pvLast()}` : '';
-  const k = wantLines();
+  const thinking = engineTurn();
+  const k = thinking ? 1 : wantLines();
   const word = h.length ? 'replies' : 'moves';
-  $('head').textContent = k === 1 ? `${mover} to move${lastMove}` : `${mover}'s ${k >= 999 ? 'every ' + word.slice(0, -1) : 'best ' + Math.min(k, game.moves().length) + ' ' + word}${lastMove}`;
+  $('head').textContent = thinking ? `Stockfish (${mover}) is thinking${lastMove}` : k === 1 ? `${mover} to move${lastMove}` : `${mover}'s ${k >= 999 ? 'every ' + word.slice(0, -1) : 'best ' + Math.min(k, game.moves().length) + ' ' + word}${lastMove}`;
   drawAll();
   const myGen = gen;
   const src = new EventSource(`${API}?fen=${encodeURIComponent(fen)}&depth=${target}&lines=${Math.min(k, 500)}`);
@@ -542,7 +558,10 @@ function analyse() {
     const m = JSON.parse(e.data);
     if (m.type === 'hello') { engineInfo = m; failed = false; drawStatus(); }
     else if (m.type === 'lines') { lines = m.lines.filter(l => l.pv.length); depthDone = m.depth; best = lines[0] || null; drawAll(); }
-    else if (m.type === 'done') { src.close(); depthDone = target; drawStatus(); }
+    else if (m.type === 'done') {
+      src.close(); depthDone = target; drawStatus();
+      if (thinking && best) setTimeout(() => { if (myGen === gen && engineTurn()) play(toMove(best.pv[0]), false, true); }, 250);
+    }
     else if (m.type === 'error') { src.close(); failed = true; $('stat').textContent = 'Server: ' + m.msg; }
   };
   src.onerror = () => {
@@ -562,12 +581,15 @@ function drawStatus() {
   if (failed || editing || game.game_over()) return;
   if (!engineInfo) { $('stat').textContent = 'Connecting to the analysis server (a sleeping free server can take up to a minute)…'; return; }
   const eng = `${engineInfo.name} · ${engineInfo.threads} CPU${engineInfo.threads > 1 ? 's' : ''}`;
-  $('stat').textContent = depthDone >= target ? `Done · depth ${target} · ${eng}` : `Depth ${depthDone} of ${target} · ${eng}`;
+  $('stat').textContent = engineTurn() ? `Stockfish is thinking · depth ${depthDone} of ${target} · ${eng}`
+    : depthDone >= target ? `Done · depth ${target} · ${eng}` : `Depth ${depthDone} of ${target} · ${eng}`;
 }
 function drawBest() {
+  const t = engineTurn();
+  $('bestLbl').textContent = t ? `Stockfish is playing ${NAME[game.turn()]}…` : 'Play best move';
   if (!best) return;
-  $('best').textContent = sanOf(analysedFen, best.pv[0]) + '  ' + scoreText(best);
-  $('playBest').disabled = false;
+  $('best').textContent = t ? `depth ${depthDone}` : sanOf(analysedFen, best.pv[0]) + '  ' + scoreText(best);
+  $('playBest').disabled = t;
   $('playBest').title = 'Line: ' + pvText(analysedFen, best.pv, 6);
 }
 function drawEval() {
@@ -612,7 +634,7 @@ function drawMinis() {
   slots.forEach((el, i) => {
     el.hidden = i >= n;
     if (i >= n) return;
-    const l = !editing && analysedFen === fen ? lines[i] : null;
+    const l = !editing && !engineTurn() && analysedFen === fen ? lines[i] : null;
     if (!l) { el.className = 'mini wait'; el.removeAttribute('data-i'); el.innerHTML = `<div class="tc"><b>${i + 1}</b><span>…</span></div>` + miniSvg(editing ? fen : fen, ''); return; }
     const m = toMove(l.pv[0]), a = l.pv[1] ? toMove(l.pv[1]) : null;
     const after = new Chess(fen); after.move(m);
@@ -633,7 +655,7 @@ $('left').addEventListener('click', e => {
 $('left').addEventListener('keydown', e => { const m = e.target.closest('.mini'); if (m && e.target === m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); m.click(); } });
 function drawPick() {
   const l = lines[picked];
-  if (!l || editing) { $('pick').innerHTML = ''; return; }
+  if (!l || editing || engineTurn()) { $('pick').innerHTML = ''; return; }
   const fen = game.fen(), after = new Chess(fen); after.move(toMove(l.pv[0]));
   const rs = sanOf(fen, l.pv[0]), as = l.pv[1] ? sanOf(after.fen(), l.pv[1]) : '';
   $('pick').innerHTML = `<div class="big"><span class="th">${esc(rs)}</span>${as ? ` → <span class="me">${esc(as)}</span>` : ''}</div>
@@ -644,7 +666,7 @@ function drawPick() {
   $('pClr').onclick = () => { picked = -1; drawMinis(); drawPick(); drawArrows(); };
 }
 function drawLegend() {
-  const on = $('tArrows').checked && !editing;
+  const on = $('tArrows').checked && !editing && !engineTurn();
   $('legend').hidden = !on; $('arrowNote').hidden = !on;
   if (!on) return;
   const fen = game.fen();
@@ -655,7 +677,7 @@ function drawLegend() {
 }
 function drawList() {
   const fen = game.fen(), answerer = game.turn() === 'w' ? 'Black' : 'White';
-  $('list').innerHTML = (editing ? [] : lines).map((l, i) => {
+  $('list').innerHTML = (editing || engineTurn() ? [] : lines).map((l, i) => {
     const after = new Chess(fen); after.move(toMove(l.pv[0]));
     const s = neg(l), w = winPct(value(s));
     return `<li class="${i === 0 ? 'top' : ''}"><span class="rk2">${i + 1}</span>
