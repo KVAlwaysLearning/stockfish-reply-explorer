@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: stockfish-reply-explorer
+    runtime: docker
+    # More CPU = faster analysis. free = 0.1 CPU (very slow), starter = 0.5,
+    # standard = 1, pro = 2, pro_plus = 4. Change it here or in the Render dashboard.
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HASH_MB
+        value: "64"

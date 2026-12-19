@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stockfish reply explorer</title>
+<meta name="claude:search" content="A chess analysis board where you move pieces for both sides or set up any position. Stockfish on a server shows its best move as a golden arrow, an evaluation bar with the score for both sides, optional coloured arrows for the opponent's five best moves with their answers, and optional small boards for the strongest replies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#22170f;--panel:#2d1f15;--line:#4a3626;--ink:#f4eadd;--muted:#c2ae97;--acc:#ff6a3d;--lt:#ecd6b0;--dk:#a8774e;--gold:#f6c21c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.th{color:#ff7a50;font-weight:600}.me{color:#6aa6ff;font-weight:600}.gd{color:var(--gold);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header,#bar{width:min(100%,1720px);margin:0 auto;padding:12px max(16px,2vw) 2px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+h1{font:800 clamp(26px,3vw,34px)/1.05 Archivo,Inter,sans-serif;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:76ch;font-size:14px}
+#bar{padding-top:4px;align-items:center;gap:4px 14px}
+#bar h2{font:600 17px/1.3 Archivo,Inter,sans-serif;margin:0}
+#stat{color:var(--muted);font-size:14px}
+#prog{flex:1 1 80px;max-width:200px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+</style>
+<header>
+  <h1>Reply explorer</h1>
+  <p>Play both sides or set up any position. Stockfish on the server shows its best move (<span class="gd">golden arrow</span>) and, if you switch them on, the other side's strongest replies with your best answers.</p>
+</header>
+<div id="bar"><h2 id="head">Connecting…</h2><span id="stat">Connecting to the analysis server</span><span id="prog"><i></i></span></div>
+
+<style>
+#frame{--B:min(calc(100vh - 160px),44vw,880px);display:grid;grid-template-columns:minmax(0,840px) calc(var(--B) + 40px) 214px;justify-content:center;gap:14px;padding:8px 12px 10px;width:100%;margin:0 auto;align-items:start}
+#frame.noboards{grid-template-columns:calc(var(--B) + 40px) 220px}
+#frame.noboards #left{display:none}
+#left{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start}
+#main{align-self:start}
+.bw{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px}
+#ctrl{display:flex;flex-direction:column;gap:10px}
+@media(max-width:1250px){#frame,#frame.noboards{grid-template-columns:minmax(0,1fr) calc(var(--B) + 40px);--B:min(calc(100vh - 160px),50vw,800px)}#frame.noboards{grid-template-columns:calc(var(--B) + 40px) 240px}#left{grid-row:1/3}#ctrl{grid-column:2}#frame.noboards #ctrl{grid-column:auto}}
+@media(max-width:1000px){#frame,#frame.noboards{grid-template-columns:minmax(0,1fr)}#left{grid-row:auto}#ctrl,#frame.noboards #ctrl{grid-column:auto;order:-1}#main{order:-2;width:min(100%,720px);margin:0 auto}}
+@media(max-width:480px){#left{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* evaluation bar */
+#ebar{position:relative;height:100%;border-radius:6px;overflow:hidden;background:#151515;box-shadow:0 0 0 2px #3a2818}
+#ebar i{position:absolute;left:0;right:0;bottom:0;background:#f4f1ea;transition:height .35s ease}
+#ebar.flip i{top:0;bottom:auto}
+#ebar b{position:absolute;left:0;right:0;text-align:center;font:600 11px/1 Inter,sans-serif;z-index:1}
+#ebar .t{top:6px;color:#f4f1ea}#ebar .u{bottom:6px;color:#151515}
+#ebar.flip .t{color:#151515}#ebar.flip .u{color:#f4f1ea}
+#evtext{margin-top:10px;font-size:15px;text-align:center;color:var(--muted)}
+#evtext b{color:var(--ink)}
+/* main board */
+#board{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border-radius:6px;overflow:hidden;box-shadow:0 0 0 6px #3a2818,0 18px 40px #0008;touch-action:none;user-select:none;-webkit-user-select:none;container-type:inline-size}
+#board.edit{box-shadow:0 0 0 6px var(--gold),0 18px 40px #0008}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer}
+.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
+.sq.last::after{content:"";position:absolute;inset:0;background:#ffd24d55}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--acc)}
+.sq.chk{background:radial-gradient(circle,#ff3b2fcc 20%,#ff3b2f00 70%),var(--dk)}
+.sq.tgt::before{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#2a1a0f44;z-index:2}
+.sq.tgt.cap::before{width:86%;height:86%;background:none;border:5px solid #2a1a0f44}
+.pc{position:relative;z-index:1;width:92%;height:92%;pointer-events:none;filter:drop-shadow(0 2px 1px #0004)}
+#ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 6px #0006)}
+.pc.lift{opacity:.25}
+.co{position:absolute;font:600 max(9px,1.9cqw) Inter,sans-serif;opacity:.75;z-index:1}
+.co.f{right:3px;bottom:1px}.co.r{left:3px;top:1px}
+.sq.l .co{color:var(--dk)}.sq.d .co{color:var(--lt)}
+#arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#promo{position:absolute;inset:0;background:#0009;display:none;place-items:center;z-index:20}
+#promo div{display:flex;gap:8px;background:var(--panel);padding:10px;border-radius:10px}
+#promo button{width:64px;height:64px;border-radius:8px;border:1px solid var(--line);background:var(--lt);line-height:1;cursor:pointer}
+#promo .pc{width:56px;height:56px}
+#turn{margin-top:6px;color:var(--muted);font-size:15px;text-align:center}
+#turn b{color:var(--ink)}
+/* small boards */
+.mini{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 6px 6px;cursor:pointer}
+.mini:hover{border-color:var(--muted)}
+.mini.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.mini.wait{opacity:.5;cursor:default}
+.mini svg{display:block;width:100%;height:auto;border-radius:4px}
+.tc{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 4px;font-size:13px;font-variant-numeric:tabular-nums}
+.tc b{font:800 15px/1 Archivo,Inter,sans-serif;color:var(--acc)}
+.tc span{font-weight:600}
+.cap{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13px;line-height:1.25}
+.cap .mv{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .go{min-height:28px;padding:0 10px;border-radius:17px;border:1px solid var(--line);background:#3a291c;cursor:pointer;font-size:13px;font-weight:600}
+.cap .go:hover{border-color:var(--ink)}
+@media(hover:hover) and (min-width:1001px){.mini{transition:transform .15s ease,box-shadow .15s ease}.mini:not(.wait):hover{transform:scale(1.4);z-index:10;box-shadow:0 20px 48px #000c;border-color:var(--muted)}}
+/* controls */
+#ctrl .small{margin:0;font-size:13px;color:var(--muted)}
+#ctrl .small b{color:var(--ink)}
+.gold{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:10px;border:0;background:var(--gold);color:#22170f;cursor:pointer;text-align:left;min-height:64px}
+.gold span{font-size:13px;font-weight:600}
+.gold b{font:800 20px/1.1 Archivo,Inter,sans-serif}
+.gold:disabled{opacity:.55;cursor:default}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font:600 14px/1.3 Inter,sans-serif;color:var(--muted)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px}
+.tog input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.tog input:checked{background:var(--acc)}
+.tog input:checked::after{transform:translateX(18px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:14px}
+select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#3a291c;cursor:pointer}
+.grp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grp button,.btn{min-height:44px;padding:0 8px;white-space:nowrap;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:14px}
+.grp button:hover,.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--gold);color:#22170f;border-color:var(--gold)}
+#legend{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+#legend li{display:flex;align-items:center;gap:6px}
+#legend i{width:22px;height:6px;border-radius:3px;flex:none}
+#legend span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#legend em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
+#pick:empty{display:none}
+#pick .big{font:800 20px/1.15 Archivo,Inter,sans-serif}
+#pick p{margin:0;font-size:13px;color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{min-height:38px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#3a291c;cursor:pointer;font-weight:600;font-size:14px}
+.acts button.pri{background:var(--gold);color:#22170f;border-color:var(--gold)}
+/* board editor */
+#pal{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#pal button{aspect-ratio:1;border-radius:6px;border:1px solid var(--line);background:var(--lt);cursor:pointer;padding:2px;display:grid;place-items:center}
+#pal button img{width:100%;height:100%}
+#pal button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+#pal .tool{background:#3a291c;font-size:12px;font-weight:600;aspect-ratio:auto;grid-column:span 3;min-height:38px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:40px;border:0;background:none;cursor:pointer;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#22170f}
+#editErr{color:#ff8a73;font-size:13px;margin:0}
+#editErr:empty{display:none}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pdefs"></defs></svg>
+<section id="frame" aria-label="Analysis board">
+  <div id="left"></div>
+  <div id="main">
+    <div class="bw">
+      <div id="ebar" role="img" aria-label="Evaluation bar"><i></i><b class="t"></b><b class="u"></b></div>
+      <div id="board"><svg id="arrows" viewBox="0 0 80 80" aria-hidden="true"></svg><div id="promo" role="dialog" aria-label="Promote to"><div></div></div></div>
+    </div>
+    <div id="evtext"></div>
+    <div id="turn"></div>
+  </div>
+  <aside id="ctrl" aria-label="Controls">
+    <div id="normal" style="display:contents">
+      <button id="playBest" class="gold" type="button" disabled><span>Play best move</span><b id="best">…</b></button>
+      <div id="pick" class="card" aria-live="polite"></div>
+      <div class="card">
+        <label class="tog" for="tBoards">Reply boards <input type="checkbox" id="tBoards" checked></label>
+        <div class="row"><label for="nBoards">How many</label><select id="nBoards"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option></select></div>
+        <label class="tog" for="tArrows">Top 5 arrows <input type="checkbox" id="tArrows"></label>
+        <p class="small" id="arrowNote" hidden>Strong arrows: their moves (#1 gold is the best). See-through arrows in the same colour: the answer to each.</p>
+        <ul id="legend" hidden></ul>
+        <p class="small">With both off, only the golden arrow and the bar are worked out, which is the fastest.</p>
+      </div>
+      <div class="grp">
+        <button id="undo" type="button">Take back</button>
+        <button id="flip" type="button">Flip</button>
+        <button id="reset" type="button">New game</button>
+        <button id="edit" type="button">Edit board</button>
+      </div>
+      <div class="row"><label for="depth">Depth</label><select id="depth"><option>10</option><option>12</option><option>14</option><option selected>16</option><option>18</option><option>20</option><option>22</option><option>24</option></select></div>
+      <p class="small"><b>Depth</b> is how far ahead Stockfish looks, in single moves: 16 is about 8 moves for each side. Results show at once and sharpen as it goes deeper.</p>
+    </div>
+    <div id="editor" class="card" hidden>
+      <h3>Edit board: pick a piece, then tap squares. Tap a piece again to remove it. Drag to move.</h3>
+      <div id="pal"></div>
+      <div class="seg" role="group" aria-label="Side to move"><button id="sW" type="button" aria-pressed="true">White to move</button><button id="sB" type="button" aria-pressed="false">Black to move</button></div>
+      <div class="grp"><button id="eStart" type="button">Start position</button><button id="eClear" type="button">Clear board</button></div>
+      <p id="editErr" role="alert"></p>
+      <div class="grp"><button id="eCancel" type="button">Cancel</button><button id="eDone" class="btn pri" type="button">Done</button></div>
+    </div>
+  </aside>
+</section>
+
+<style>
+#side{width:min(100%,1720px);margin:18px auto 40px;padding:0 max(16px,2vw)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{min-height:48px;padding:0 18px;background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;color:var(--muted);font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.pane{padding:14px 0}
+.pane[hidden]{display:none}
+#list{list-style:none;margin:0;padding:0;columns:2 460px;column-gap:28px}
+#list li{break-inside:avoid;display:grid;grid-template-columns:2.2em 5.2em 4.6em minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+#list .rk2{color:var(--muted);font-size:14px;text-align:right}
+.rep{min-height:40px;border-radius:8px;border:1px solid var(--line);background:#3a291c;font-weight:600;cursor:pointer;padding:0 8px}
+li.top .rep{border-color:var(--acc)}
+.ev{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.meter{height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--muted)}
+.ans{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.a{min-height:34px;border-radius:17px;border:1px solid var(--line);background:none;padding:0 12px;cursor:pointer;font-size:14px}
+.a:hover,.rep:hover{border-color:var(--ink)}
+.note{color:var(--muted);font-size:14px;margin:12px 0 0}
+#moves{display:grid;grid-template-columns:3em 6em 6em;gap:2px 8px;font-variant-numeric:tabular-nums;margin:0 0 14px}
+#moves span{padding:3px 6px;border-radius:4px}
+#moves .n{color:var(--muted);text-align:right}
+#moves .cur{background:#ff6a3d33}
+.pgn{display:flex;gap:8px;flex-wrap:wrap}
+#fen{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin:12px 0 0}
+#tAll{width:auto}
+</style>
+<section id="side" aria-label="Details">
+  <div class="tabs" role="tablist">
+    <button id="t1" role="tab" aria-selected="true" aria-controls="p1" type="button">Replies</button>
+    <button id="t2" role="tab" aria-selected="false" aria-controls="p2" type="button">Game</button>
+  </div>
+  <div id="p1" class="pane" role="tabpanel">
+    <label class="tog" for="tAll" style="max-width:420px">Rank every reply (slower) <input type="checkbox" id="tAll"></label>
+    <ol id="list"></ol>
+    <p class="note">Strongest for the side to move first, with the best answer to each. Scores are in pawns for the answering side (+ is good for them, M3 is mate in 3). Tap a reply to play it, or its answer to play both.</p>
+  </div>
+  <div id="p2" class="pane" role="tabpanel" hidden>
+    <div id="moves"></div>
+    <div class="pgn"><button class="btn" id="copy" type="button">Copy PGN</button><button class="btn" id="copyfen" type="button">Copy FEN</button></div>
+    <p id="fen"></p>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
+<script>
+{
+const API = 'api/analyse';
+const $ = id => document.getElementById(id);
+const FILES = 'abcdefgh';
+const NAME = {w: 'White', b: 'Black'};
+// cburnett pieces (Colin M.L. Burnett, GPL), as used on Lichess
+const PIECE = {"wp": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "wb": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==", "wn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==", "wr": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=", "wq": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=", "wk": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==", "bp": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "bb": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+", "bn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==", "br": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=", "bq": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+", "bk": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4="};
+const img = (c, t) => `<img class="pc" alt="" draggable="false" src="${PIECE[c + t]}">`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ARROW5 = ['#f6c21c', '#ff4d2e', '#c45bff', '#18c7d6', '#ff5fa8'];   // #1 is the golden best move
+
+const game = new Chess();
+let flip = false, sel = null, last = null, tab = 'p1';
+let lines = [], depthDone = 0, best = null, picked = -1, analysedFen = '';
+let editing = false, edit = {}, tool = 'wp', editTurn = 'w';
+
+$('pdefs').innerHTML = Object.keys(PIECE).map(k => `<symbol id="p${k}" viewBox="0 0 45 45" width="10" height="10"><image href="${PIECE[k]}" width="45" height="45"/></symbol>`).join('');
+
+/* ---------- settings (remembered in this browser) ---------- */
+const store = {get(k, d) { try { const v = localStorage.getItem('rx.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+               set(k, v) { try { localStorage.setItem('rx.' + k, JSON.stringify(v)); } catch (e) {} }};
+$('tBoards').checked = store.get('boards', true);
+$('nBoards').value = store.get('nBoards', 10);
+$('tArrows').checked = store.get('arrows', false);
+$('depth').value = store.get('depth', 16);
+const nBoards = () => $('tBoards').checked ? +$('nBoards').value : 0;
+const wantLines = () => Math.max(1, nBoards(), $('tArrows').checked ? 5 : 0, $('tAll').checked ? 999 : 0);
+
+/* ---------- small boards ---------- */
+const left = $('left');
+const slots = [];
+for (let i = 0; i < 10; i++) {
+  const d = document.createElement('div');
+  d.className = 'mini wait'; d.id = 'm' + i;
+  const col = i % 3, row = Math.floor(i / 3);
+  d.style.transformOrigin = ['left', 'center', 'right'][col] + ' ' + (row === 0 ? 'top' : row === 3 ? 'bottom' : 'center');
+  left.appendChild(d); slots.push(d);
+}
+
+/* ---------- main board ---------- */
+const board = $('board'), promo = $('promo'), arrowsSvg = $('arrows');
+const cells = [];
+for (let i = 0; i < 64; i++) { const d = document.createElement('div'); d.className = 'sq'; board.insertBefore(d, arrowsSvg); cells.push(d); }
+const sqAt = i => { const r = Math.floor(i / 8), c = i % 8; return FILES[flip ? 7 - c : c] + (flip ? r + 1 : 8 - r); };
+const pieceAt = sq => editing ? (edit[sq] ? {color: edit[sq][0], type: edit[sq][1]} : null) : game.get(sq);
+function drawBoard() {
+  const targets = sel && !editing ? game.moves({square: sel, verbose: true}) : [];
+  const inCheck = !editing && game.in_check();
+  for (let i = 0; i < 64; i++) {
+    const sq = sqAt(i), el = cells[i], p = pieceAt(sq);
+    const light = (FILES.indexOf(sq[0]) + +sq[1]) % 2 === 0;          // a1 dark, h1 light
+    const t = targets.find(m => m.to === sq);
+    el.dataset.sq = sq;
+    el.className = 'sq ' + (light ? 'l' : 'd') +
+      (!editing && last && (last.from === sq || last.to === sq) ? ' last' : '') + (sel === sq ? ' sel' : '') +
+      (t ? ' tgt' + (p ? ' cap' : '') : '') + (inCheck && p && p.type === 'k' && p.color === game.turn() ? ' chk' : '');
+    const r = Math.floor(i / 8), c = i % 8;
+    el.innerHTML = (p ? img(p.color, p.type) : '') + (r === 7 ? `<span class="co f">${sq[0]}</span>` : '') + (c === 0 ? `<span class="co r">${sq[1]}</span>` : '');
+    el.setAttribute('aria-label', sq + (p ? ' ' + NAME[p.color] + ' ' + p.type : ''));
+  }
+  board.classList.toggle('edit', editing);
+  $('turn').innerHTML = editing ? `<b>Editing</b> · ${NAME[editTurn]} to move when you press Done`
+    : game.game_over() ? `<b>Game over</b> · ${game.in_checkmate() ? NAME[game.turn() === 'w' ? 'b' : 'w'] + ' wins by checkmate' : 'Draw'}`
+    : `<b>${NAME[game.turn()]} to move</b>${inCheck ? ' · check' : ''} · move ${+game.fen().split(' ')[5]}`;
+  drawArrows();
+}
+
+/* arrows in an 80x80 board space (10 per square) */
+function arrow(from, to, color, w = 2.3, op = .88) {
+  const c = sq => { let f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; if (flip) { f = 7 - f; r = 7 - r; } return [f * 10 + 5, r * 10 + 5]; };
+  const [x1, y1] = c(from), [x2, y2] = c(to);
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const sx = x1 + ux * 1.5, sy = y1 + uy * 1.5, tx = x2 - ux * 0.6, ty = y2 - uy * 0.6;
+  const hl = w * 1.7, bx = tx - ux * hl, by = ty - uy * hl, px = -uy * w * 1.15, py = ux * w * 1.15;
+  return `<g opacity="${op}"><line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${tx},${ty} ${bx + px},${by + py} ${bx - px},${by - py}" fill="${color}"/></g>`;
+}
+const toMove = u => ({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]});
+function drawArrows() {
+  let s = '';
+  if (!editing && analysedFen === game.fen()) {
+    if ($('tArrows').checked) {
+      // five strongest moves for the side to move, each with its answer in the same colour, see-through
+      lines.slice(0, 5).forEach((l, i) => {
+        if (l.pv[1]) { const a = toMove(l.pv[1]); s += arrow(a.from, a.to, ARROW5[i], 1.7, .42); }
+      });
+      lines.slice(0, 5).reverse().forEach((l, j) => { const i = Math.min(lines.length, 5) - 1 - j, m = toMove(l.pv[0]); s += arrow(m.from, m.to, ARROW5[i], i ? 2.1 : 2.9, .9); });
+    }
+    if (best && !$('tArrows').checked) { const m = toMove(best.pv[0]); s += arrow(m.from, m.to, '#f6c21c', 2.9, .9); }
+    const r = lines[picked];
+    if (r) {
+      const m = toMove(r.pv[0]); s += arrow(m.from, m.to, '#ff5a2e', 2.3, 1);
+      if (r.pv[1]) { const a = toMove(r.pv[1]); s += arrow(a.from, a.to, '#2f7dff', 2.3, 1); }
+    }
+  }
+  arrowsSvg.innerHTML = s;
+}
+
+/* ---------- moving pieces: drag, or tap then tap ---------- */
+let drag = null;
+const ghost = document.createElement('img'); ghost.id = 'ghost'; ghost.alt = ''; ghost.draggable = false;
+function squareFrom(x, y) { const el = document.elementFromPoint(x, y); const c = el && el.closest('.sq'); return c && board.contains(c) ? c.dataset.sq : null; }
+board.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || promo.style.display === 'grid') return;
+  const cell = e.target.closest('.sq'); if (!cell) return;
+  const sq = cell.dataset.sq, p = pieceAt(sq);
+  if (editing) {
+    if (p) { drag = {from: sq, id: e.pointerId, moved: false, x: e.clientX, y: e.clientY, piece: edit[sq]}; startGhost(e, p); }
+    else placeAt(sq);
+    return;
+  }
+  if (sel && sel !== sq && game.moves({square: sel, verbose: true}).some(m => m.to === sq)) { tryMove(sel, sq, true); return; }
+  if (p && p.color === game.turn() && !game.game_over()) {
+    sel = sq; drawBoard();
+    drag = {from: sq, id: e.pointerId, moved: false, x: e.clientX, y: e.clientY};
+    startGhost(e, p);
+  } else { sel = null; drawBoard(); }
+});
+function startGhost(e, p) {
+  ghost.src = PIECE[p.color + p.type]; ghost.style.width = ghost.style.height = (board.clientWidth / 8) + 'px';
+  board.setPointerCapture(e.pointerId);
+}
+board.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  if (!drag.moved) { drag.moved = true; document.body.appendChild(ghost); const pc = board.querySelector(`[data-sq="${drag.from}"] .pc`); if (pc) pc.classList.add('lift'); }
+  ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (ghost.parentNode) ghost.remove();
+  const to = squareFrom(e.clientX, e.clientY);
+  if (editing) {
+    if (!d.moved) { placeAt(d.from); return; }
+    delete edit[d.from];
+    if (to) edit[to] = d.piece;            // dropped off the board = removed
+    drawBoard(); return;
+  }
+  if (!d.moved) return;
+  if (to && to !== d.from) tryMove(d.from, to); else drawBoard();
+}
+board.addEventListener('pointerup', endDrag);
+board.addEventListener('pointercancel', endDrag);
+
+function tryMove(from, to, glide) {
+  const ms = game.moves({square: from, verbose: true}).filter(m => m.to === to);
+  if (!ms.length) { const p = game.get(to); sel = p && p.color === game.turn() ? to : null; drawBoard(); return; }
+  if (ms[0].promotion) { askPromotion(from, to); return; }
+  play({from, to}, false, glide);
+}
+function askPromotion(from, to) {
+  const c = game.turn(), box = promo.firstElementChild;
+  box.innerHTML = ['q','r','b','n'].map(t => `<button type="button" data-t="${t}" aria-label="${t}">${img(c, t)}</button>`).join('');
+  promo.style.display = 'grid';
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; promo.style.display = 'none'; play({from, to, promotion: b.dataset.t}); };
+}
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+function slide(m) {
+  if (!m || still.matches) return;
+  const a = board.querySelector(`[data-sq="${m.from}"]`), b = board.querySelector(`[data-sq="${m.to}"]`);
+  const pc = b && b.querySelector('.pc'); if (!a || !pc) return;
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  pc.animate([{transform: `translate(${ra.left - rb.left}px,${ra.top - rb.top}px)`}, {transform: 'none'}], {duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)'});
+}
+let moving = false;
+function play(m, quiet, glide) {
+  if (moving || editing) return false;
+  const done = game.move(m);
+  if (!done) return false;
+  last = done; sel = null;
+  if (!quiet) changed(glide ? done : null);
+  return done;
+}
+function changed(glided) { picked = -1; drawBoard(); slide(glided); drawMoves(); analyse(); }
+function playPair(l) {                        // their move glides in, then the answer
+  if (!l || moving) return;
+  const first = play(toMove(l.pv[0]), true); if (!first) return;
+  picked = -1; drawBoard(); slide(first); drawMoves();
+  if (!l.pv[1]) { analyse(); return; }
+  moving = true;
+  setTimeout(() => { moving = false; const second = play(toMove(l.pv[1]), true); changed(second || null); }, still.matches ? 0 : 420);
+}
+
+$('playBest').onclick = () => { if (best && analysedFen === game.fen()) play(toMove(best.pv[0]), false, true); };
+$('undo').onclick = () => { if (editing || !game.undo()) return; const h = game.history({verbose: true}); last = h[h.length - 1] || null; sel = null; changed(); };
+$('flip').onclick = () => { flip = !flip; drawBoard(); drawMinis(); drawEval(); };
+$('reset').onclick = () => { if (editing) return; game.reset(); last = null; sel = null; changed(); };
+$('depth').onchange = () => { store.set('depth', +$('depth').value); analyse(); };
+for (const id of ['tBoards', 'nBoards', 'tArrows', 'tAll']) $(id).onchange = () => {
+  store.set('boards', $('tBoards').checked); store.set('nBoards', +$('nBoards').value); store.set('arrows', $('tArrows').checked);
+  $('frame').classList.toggle('noboards', !$('tBoards').checked);
+  if (picked >= nBoards()) picked = -1;
+  analyse();
+};
+$('frame').classList.toggle('noboards', !$('tBoards').checked);
+
+/* ---------- board editor ---------- */
+const PAL = ['wk','wq','wr','wb','wn','wp','bk','bq','br','bb','bn','bp'];
+function drawPalette() {
+  $('pal').innerHTML = PAL.map(k => `<button type="button" data-k="${k}" aria-pressed="${tool === k}" aria-label="${NAME[k[0]]} ${k[1]}"><img alt="" src="${PIECE[k]}"></button>`).join('') +
+    `<button type="button" class="tool" data-k="x" aria-pressed="${tool === 'x'}">Eraser</button>`;
+}
+$('pal').onclick = e => { const b = e.target.closest('button'); if (!b) return; tool = b.dataset.k; drawPalette(); };
+function placeAt(sq) {
+  if (tool === 'x' || edit[sq] === tool) delete edit[sq]; else edit[sq] = tool;
+  $('editErr').textContent = ''; drawBoard();
+}
+function setTurn(t) { editTurn = t; $('sW').setAttribute('aria-pressed', t === 'w'); $('sB').setAttribute('aria-pressed', t === 'b'); drawBoard(); }
+$('sW').onclick = () => setTurn('w'); $('sB').onclick = () => setTurn('b');
+function boardToMap(g) {
+  const m = {};
+  for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = g.get(f + r); if (p) m[f + r] = p.color + p.type; }
+  return m;
+}
+$('edit').onclick = () => {
+  if (es) { es.close(); es = null; }
+  editing = true; edit = boardToMap(game); setTurn(game.turn()); sel = null; picked = -1;
+  $('normal').style.display = 'none'; $('editor').hidden = false; $('editErr').textContent = '';
+  drawPalette(); drawBoard(); drawMinis();
+  $('head').textContent = 'Editing the board'; $('stat').textContent = 'Analysis paused';
+};
+$('eStart').onclick = () => { edit = boardToMap(new Chess()); setTurn('w'); };
+$('eClear').onclick = () => { edit = {}; drawBoard(); };
+$('eCancel').onclick = () => stopEditing();
+function stopEditing() { editing = false; $('normal').style.display = 'contents'; $('editor').hidden = true; drawBoard(); analyse(); }
+$('eDone').onclick = () => {
+  const count = k => Object.values(edit).filter(v => v === k).length;
+  let err = '';
+  if (count('wk') !== 1 || count('bk') !== 1) err = 'Each side needs exactly one king.';
+  else if (Object.entries(edit).some(([sq, v]) => v[1] === 'p' && (sq[1] === '1' || sq[1] === '8'))) err = 'Pawns can\'t stand on the first or last rank.';
+  let rows = [];
+  for (let r = 8; r >= 1; r--) {
+    let row = '', empty = 0;
+    for (const f of FILES) {
+      const v = edit[f + r];
+      if (!v) { empty++; continue; }
+      if (empty) { row += empty; empty = 0; }
+      row += v[0] === 'w' ? v[1].toUpperCase() : v[1];
+    }
+    rows.push(row + (empty || ''));
+  }
+  const has = (sq, v) => edit[sq] === v;
+  let castle = (has('e1','wk') && has('h1','wr') ? 'K' : '') + (has('e1','wk') && has('a1','wr') ? 'Q' : '') +
+               (has('e8','bk') && has('h8','br') ? 'k' : '') + (has('e8','bk') && has('a8','br') ? 'q' : '');
+  const fen = `${rows.join('/')} ${editTurn} ${castle || '-'} - 0 1`;
+  if (!err) {
+    const other = new Chess();
+    if (!other.load(fen.replace(` ${editTurn} `, ` ${editTurn === 'w' ? 'b' : 'w'} `))) err = 'That position isn\'t valid.';
+    else if (other.in_check()) err = `${NAME[editTurn === 'w' ? 'b' : 'w']} is in check, but it's ${NAME[editTurn]}'s move. Change who moves next or move a piece.`;
+  }
+  if (err || !game.load(fen)) { $('editErr').textContent = err || 'That position isn\'t valid.'; return; }
+  last = null; editing = false; $('normal').style.display = 'contents'; $('editor').hidden = true;
+  changed();
+};
+
+/* ---------- tabs + game tab ---------- */
+function showTab(id) { tab = id; for (const [t, p] of [['t1','p1'],['t2','p2']]) { $(t).setAttribute('aria-selected', p === id); $(p).hidden = p !== id; } }
+$('t1').onclick = () => showTab('p1'); $('t2').onclick = () => showTab('p2');
+function drawMoves() {
+  const h = game.history(), startMove = +((game.header().FEN || '').split(' ')[5] || 1), blackFirst = (game.header().FEN || '').split(' ')[1] === 'b';
+  let html = '', list = blackFirst ? ['…'].concat(h) : h;
+  for (let i = 0; i < list.length; i += 2) {
+    const cur = j => (blackFirst ? j - 1 : j) === h.length - 1 ? 'cur' : '';
+    html += `<span class="n">${startMove + i / 2}.</span><span class="${cur(i)}">${esc(list[i])}</span><span class="${cur(i + 1)}">${esc(list[i + 1] || '')}</span>`;
+  }
+  $('moves').innerHTML = html || '<span></span><span style="grid-column:2/-1;color:var(--muted)">No moves yet</span>';
+  $('fen').textContent = 'FEN: ' + game.fen();
+}
+async function copy(text, btn) {
+  const was = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Copy blocked'; }
+  setTimeout(() => btn.textContent = was, 1400);
+}
+$('copy').onclick = e => copy(game.pgn(), e.currentTarget);
+$('copyfen').onclick = e => copy(game.fen(), e.currentTarget);
+
+/* ---------- analysis: one multi-line Stockfish search on the server, streamed ---------- */
+let es = null, gen = 0, engineInfo = null, failed = false, target = 16;
+const value = l => l.mate != null ? (l.mate > 0 ? 1e5 - l.mate : -1e5 - l.mate) : l.cp;
+const neg = l => ({cp: l.cp == null ? null : -l.cp, mate: l.mate == null ? null : -l.mate, pv: l.pv});
+const scoreText = l => l.mate != null ? (l.mate > 0 ? 'M' + l.mate : '-M' + (-l.mate)) : (l.cp >= 0 ? '+' : '') + (l.cp / 100).toFixed(2);
+const winPct = v => v >= 9e4 ? 100 : v <= -9e4 ? 0 : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * v)) - 1);
+const sanOf = (fen, u) => { const m = new Chess(fen).move(toMove(u)); return m ? m.san : u; };
+function pvText(fen, ucis, max) {
+  const g = new Chess(fen), out = [];
+  for (const u of ucis.slice(0, max)) {
+    const first = !out.length, mv = +g.fen().split(' ')[5], white = g.turn() === 'w';
+    const m = g.move(toMove(u)); if (!m) break;
+    out.push(white ? `${mv}. ${m.san}` : (first ? `${mv}… ${m.san}` : m.san));
+  }
+  return out.join(' ');
+}
+
+function analyse() {
+  gen++;
+  if (es) { es.close(); es = null; }
+  lines = []; best = null; depthDone = 0; picked = -1;
+  const fen = game.fen(), h = game.history();
+  analysedFen = fen; target = +$('depth').value;
+  $('best').textContent = '…'; $('playBest').disabled = true;
+  const mover = NAME[game.turn()];
+  if (game.game_over()) {
+    $('head').textContent = 'Game over'; $('best').textContent = '—'; $('stat').textContent = 'Take back a move or edit the board to keep exploring.';
+    drawAll(); return;
+  }
+  const lastMove = h.length ? ` after ${pvLast()}` : '';
+  const k = wantLines();
+  const word = h.length ? 'replies' : 'moves';
+  $('head').textContent = k === 1 ? `${mover} to move${lastMove}` : `${mover}'s ${k >= 999 ? 'every ' + word.slice(0, -1) : 'best ' + Math.min(k, game.moves().length) + ' ' + word}${lastMove}`;
+  drawAll();
+  const myGen = gen;
+  const src = new EventSource(`${API}?fen=${encodeURIComponent(fen)}&depth=${target}&lines=${Math.min(k, 500)}`);
+  es = src;
+  src.onmessage = e => {
+    if (myGen !== gen) { src.close(); return; }
+    const m = JSON.parse(e.data);
+    if (m.type === 'hello') { engineInfo = m; failed = false; drawStatus(); }
+    else if (m.type === 'lines') { lines = m.lines.filter(l => l.pv.length); depthDone = m.depth; best = lines[0] || null; drawAll(); }
+    else if (m.type === 'done') { src.close(); depthDone = target; drawStatus(); }
+    else if (m.type === 'error') { src.close(); failed = true; $('stat').textContent = 'Server: ' + m.msg; }
+  };
+  src.onerror = () => {
+    if (myGen !== gen || depthDone >= target) return;
+    src.close(); failed = true;
+    $('stat').textContent = 'Lost the connection to the server (it may be waking up). Change depth or make a move to retry.';
+  };
+}
+function pvLast() {             // e.g. "3. Bb5" or "3… a6" for the move just played
+  const h = game.history(), fm = +game.fen().split(' ')[5];
+  return game.turn() === 'b' ? `${fm}. ${h[h.length - 1]}` : `${fm - 1}… ${h[h.length - 1]}`;
+}
+
+function drawAll() { drawBest(); drawEval(); drawMinis(); drawLegend(); drawList(); drawPick(); drawArrows(); drawStatus(); }
+function drawStatus() {
+  $('prog').firstChild.style.width = (target ? 100 * Math.min(depthDone, target) / target : 0) + '%';
+  if (failed || editing || game.game_over()) return;
+  if (!engineInfo) { $('stat').textContent = 'Connecting to the analysis server (a sleeping free server can take up to a minute)…'; return; }
+  const eng = `${engineInfo.name} · ${engineInfo.threads} CPU${engineInfo.threads > 1 ? 's' : ''}`;
+  $('stat').textContent = depthDone >= target ? `Done · depth ${target} · ${eng}` : `Depth ${depthDone} of ${target} · ${eng}`;
+}
+function drawBest() {
+  if (!best) return;
+  $('best').textContent = sanOf(analysedFen, best.pv[0]) + '  ' + scoreText(best);
+  $('playBest').disabled = false;
+  $('playBest').title = 'Line: ' + pvText(analysedFen, best.pv, 6);
+}
+function drawEval() {
+  const bar = $('ebar'), fill = bar.firstChild;
+  bar.classList.toggle('flip', flip);
+  let white;                                   // score from White's side
+  if (game.game_over() && !editing) white = game.in_checkmate() ? {mate: null, cp: game.turn() === 'w' ? -1e5 : 1e5} : {cp: 0, mate: null};
+  else if (best && !editing && analysedFen === game.fen()) white = game.turn() === 'w' ? best : neg(best);
+  if (!white) { fill.style.height = '50%'; bar.querySelector('.t').textContent = ''; bar.querySelector('.u').textContent = ''; $('evtext').textContent = ''; return; }
+  const w = winPct(value(white));
+  fill.style.height = w.toFixed(1) + '%';
+  const wt = game.game_over() ? (game.in_checkmate() ? (game.turn() === 'w' ? '0' : '1') : '½') : short(white);
+  const bt = game.game_over() ? (game.in_checkmate() ? (game.turn() === 'w' ? '1' : '0') : '½') : short(neg(white));
+  // the number sits in the side that is ahead
+  const ahead = value(white) >= 0 ? 'w' : 'b';
+  const atBottom = flip ? 'b' : 'w';
+  bar.querySelector(ahead === atBottom ? '.u' : '.t').textContent = ahead === 'w' ? wt : bt;
+  bar.querySelector(ahead === atBottom ? '.t' : '.u').textContent = '';
+  const lead = Math.abs(value(white)) < 30 ? 'about equal' : (value(white) > 0 ? 'White is better' : 'Black is better');
+  $('evtext').innerHTML = game.game_over() ? `<b>Result ${wt}–${bt}</b>` :
+    `<b>White ${esc(scoreText(white))}</b> · <b>Black ${esc(scoreText(neg(white)))}</b> · ${lead} · White's winning chances ${w.toFixed(0)}%`;
+}
+const short = l => l.mate != null ? (l.mate > 0 ? 'M' + l.mate : '-M' + (-l.mate)) : (Math.abs(l.cp) >= 1000 ? (l.cp / 100).toFixed(0) : (l.cp / 100).toFixed(1));
+
+function miniSvg(fen, arrows) {
+  const rk = fen.split(' ')[0].split('/');
+  let sq = '', pcs = '';
+  for (let r = 0; r < 8; r++) {
+    let f = 0;
+    for (const ch of rk[r]) {
+      if (/\d/.test(ch)) { f += +ch; continue; }
+      let x = f, y = r; if (flip) { x = 7 - f; y = 7 - r; }
+      pcs += `<use href="#p${ch === ch.toUpperCase() ? 'w' : 'b'}${ch.toLowerCase()}" x="${x * 10}" y="${y * 10}"/>`;
+      f++;
+    }
+    for (let c = 0; c < 8; c++) sq += `<rect x="${c * 10}" y="${r * 10}" width="10" height="10" fill="${(r + c) % 2 ? 'var(--dk)' : 'var(--lt)'}"/>`;
+  }
+  return `<svg viewBox="0 0 80 80" aria-hidden="true">${sq}${pcs}${arrows}</svg>`;
+}
+function drawMinis() {
+  const n = nBoards(), fen = game.fen();
+  slots.forEach((el, i) => {
+    el.hidden = i >= n;
+    if (i >= n) return;
+    const l = !editing && analysedFen === fen ? lines[i] : null;
+    if (!l) { el.className = 'mini wait'; el.removeAttribute('data-i'); el.innerHTML = `<div class="tc"><b>${i + 1}</b><span>…</span></div>` + miniSvg(editing ? fen : fen, ''); return; }
+    const m = toMove(l.pv[0]), a = l.pv[1] ? toMove(l.pv[1]) : null;
+    const after = new Chess(fen); after.move(m);
+    el.className = 'mini' + (i === picked ? ' on' : ''); el.dataset.i = i;
+    el.setAttribute('role', 'button'); el.tabIndex = 0;
+    const rs = sanOf(fen, l.pv[0]), as = a ? sanOf(after.fen(), l.pv[1]) : '';
+    el.setAttribute('aria-label', `${i + 1}. ${rs}${a ? ', answer ' + as : ''}`);
+    el.innerHTML = `<div class="tc"><b>${i + 1}</b><span>${esc(scoreText(neg(l)))}</span></div>${miniSvg(fen, arrow(m.from, m.to, '#ff5a2e') + (a ? arrow(a.from, a.to, '#2f7dff') : ''))}
+      <div class="cap"><span class="mv"><span class="th">${esc(rs)}</span>${a ? ` → <span class="me">${esc(as)}</span>` : ''}</span><button class="go" type="button" data-play="${i}">Play</button></div>`;
+  });
+}
+$('left').addEventListener('click', e => {
+  const go = e.target.closest('[data-play]');
+  if (go) { playPair(lines[+go.dataset.play]); return; }
+  const m = e.target.closest('.mini');
+  if (m && m.dataset.i != null) { picked = picked === +m.dataset.i ? -1 : +m.dataset.i; drawMinis(); drawPick(); drawArrows(); }
+});
+$('left').addEventListener('keydown', e => { const m = e.target.closest('.mini'); if (m && e.target === m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); m.click(); } });
+function drawPick() {
+  const l = lines[picked];
+  if (!l || editing) { $('pick').innerHTML = ''; return; }
+  const fen = game.fen(), after = new Chess(fen); after.move(toMove(l.pv[0]));
+  const rs = sanOf(fen, l.pv[0]), as = l.pv[1] ? sanOf(after.fen(), l.pv[1]) : '';
+  $('pick').innerHTML = `<div class="big"><span class="th">${esc(rs)}</span>${as ? ` → <span class="me">${esc(as)}</span>` : ''}</div>
+    <p>Board #${picked + 1} · ${esc(scoreText(neg(l)))} for the answering side</p>
+    <div class="acts">${as ? '<button class="pri" type="button" id="pBoth">Play both</button>' : ''}<button type="button" id="pOne">Only ${esc(rs)}</button><button type="button" id="pClr">Clear</button></div>`;
+  if (as) $('pBoth').onclick = () => playPair(l);
+  $('pOne').onclick = () => play(toMove(l.pv[0]), false, true);
+  $('pClr').onclick = () => { picked = -1; drawMinis(); drawPick(); drawArrows(); };
+}
+function drawLegend() {
+  const on = $('tArrows').checked && !editing;
+  $('legend').hidden = !on; $('arrowNote').hidden = !on;
+  if (!on) return;
+  const fen = game.fen();
+  $('legend').innerHTML = lines.slice(0, 5).map((l, i) => {
+    const after = new Chess(fen); after.move(toMove(l.pv[0]));
+    return `<li><i style="background:${ARROW5[i]}"></i><span>${i + 1}. ${esc(sanOf(fen, l.pv[0]))}${l.pv[1] ? ' → ' + esc(sanOf(after.fen(), l.pv[1])) : ''}</span><em>${esc(scoreText(neg(l)))}</em></li>`;
+  }).join('') || '<li><span>Working…</span></li>';
+}
+function drawList() {
+  const fen = game.fen(), answerer = game.turn() === 'w' ? 'Black' : 'White';
+  $('list').innerHTML = (editing ? [] : lines).map((l, i) => {
+    const after = new Chess(fen); after.move(toMove(l.pv[0]));
+    const s = neg(l), w = winPct(value(s));
+    return `<li class="${i === 0 ? 'top' : ''}"><span class="rk2">${i + 1}</span>
+      <button class="rep" type="button" data-i="${i}">${esc(sanOf(fen, l.pv[0]))}</button>
+      <span class="ev">${esc(scoreText(s))}</span>
+      <span class="meter" title="${answerer}'s winning chances"><i style="width:${w.toFixed(0)}%"></i></span>
+      ${l.pv[1] ? `<div class="ans">answer <button class="a" type="button" data-i="${i}" data-a="1">${esc(sanOf(after.fen(), l.pv[1]))}</button> ${esc(pvText(after.fen(), l.pv.slice(1), 5))}</div>` : ''}</li>`;
+  }).join('');
+}
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const l = lines[+b.dataset.i]; if (!l) return;
+  if (b.dataset.a) playPair(l); else play(toMove(l.pv[0]), false, true);
+});
+addEventListener('claude:export', e => e.detail?.setRows?.('#list', lines.map((l, i) => ({rank: i + 1, move: sanOf(game.fen(), l.pv[0]), score: scoreText(neg(l))}))));
+
+/* ---------- start, and keep the game if the page reloads ---------- */
+function start() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem('rx.game') || 'null'); } catch (e) {}
+  if (saved && saved.pgn) { try { game.load_pgn(saved.pgn); } catch (e) {} flip = !!saved.flip; }
+  const h = game.history({verbose: true}); last = h[h.length - 1] || null;
+  showTab('p1'); drawBoard(); drawMoves(); analyse();
+}
+addEventListener('pagehide', () => { try { sessionStorage.setItem('rx.game', JSON.stringify({pgn: game.pgn(), flip})); } catch (e) {} });
+start();
+}
+</script>
+</body>
+</html>
