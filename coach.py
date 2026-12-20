@@ -203,9 +203,87 @@ def play_line(board, pv, n=8):
     return b
 
 
+PAWN_NAMES = ["queen's rook pawn", "queen's knight pawn", "queen's bishop pawn", "queen's pawn",
+              "king's pawn", "king's bishop pawn", "king's knight pawn", "king's rook pawn"]
+_ORIG_CACHE: dict = {}
+
+
+def origins(board: chess.Board):
+    """Where each piece on the board started (square), following the game from its first position."""
+    key = (board.root().fen(), tuple(m.uci() for m in board.move_stack))
+    if key in _ORIG_CACHE:
+        return _ORIG_CACHE[key]
+    b = board.root()
+    org = {sq: sq for sq in b.piece_map()}
+    for m in board.move_stack:
+        if b.is_castling(m):
+            rank = chess.square_rank(m.from_square)
+            if b.is_kingside_castling(m):
+                rf, rt = chess.square(7, rank), chess.square(5, rank)
+            else:
+                rf, rt = chess.square(0, rank), chess.square(3, rank)
+            org[rt] = org.pop(rf, rf)
+        if b.is_en_passant(m):
+            org.pop(chess.square(chess.square_file(m.to_square), chess.square_rank(m.from_square)), None)
+        org.pop(m.to_square, None)
+        o = org.pop(m.from_square, m.from_square)
+        org[m.to_square] = ("promoted", o) if m.promotion else o
+        b.push(m)
+    if len(_ORIG_CACHE) > 400:
+        _ORIG_CACHE.clear()
+    _ORIG_CACHE[key] = org
+    return org
+
+
+def nick(board: chess.Board, sq):
+    """Classical piece names: king's knight, queen's bishop, king's bishop pawn..."""
+    p = board.piece_at(sq)
+    if not p:
+        return chess.square_name(sq)
+    t = p.piece_type
+    if t == chess.PAWN:
+        return PAWN_NAMES[chess.square_file(sq)]
+    if t == chess.KING:
+        return "king"
+    o = origins(board).get(sq) if from_start(board) else None
+    if isinstance(o, tuple):
+        return "new " + PNAME[t]
+    if t == chess.QUEEN:
+        return "queen"
+    if o is not None:
+        f = chess.square_file(o)
+        side = "queen's" if f <= 3 else "king's"
+        if t in (chess.ROOK, chess.KNIGHT, chess.BISHOP) and f in (0, 1, 2, 5, 6, 7):
+            return f"{side} {PNAME[t]}"
+    if t == chess.BISHOP:
+        return ("light" if (chess.square_file(sq) + chess.square_rank(sq)) % 2 else "dark") + "-squared bishop"
+    return PNAME[t]
+
+
+def tok(board: chess.Board, move: chess.Move, role, ply=None):
+    """A move marker the page turns into a coloured chip and an arrow on the board."""
+    try:
+        san = board.san(move)
+    except (ValueError, AssertionError):
+        san = move.uci()
+    p = len(board.move_stack) if ply is None else ply
+    return f"[[{move.uci()}|{san}|{role}|{p}]]"
+
+
+def line_tok(board: chess.Board, pv, n, role, ply=None):
+    b, out = board.copy(), []
+    base = len(board.move_stack) if ply is None else ply
+    for i, m in enumerate(pv[:n]):
+        if m not in b.legal_moves:
+            break
+        out.append(tok(b, m, role, base + i))
+        b.push(m)
+    return " ".join(out)
+
+
 def piece_at_name(board, sq):
     p = board.piece_at(sq)
-    return f"{PNAME[p.piece_type]} on {chess.square_name(sq)}" if p else chess.square_name(sq)
+    return f"{nick(board, sq)} on {chess.square_name(sq)}" if p else chess.square_name(sq)
 
 
 def en_prise(board: chess.Board, color):
@@ -237,7 +315,7 @@ def mate_in_one(board: chess.Board):
 def tactic_of(board_before: chess.Board, move: chess.Move, whose="your"):
     """Name the tactic a move creates (board_before = position before the move). Returns (key, text) or None."""
     me = board_before.turn
-    b = board_before.copy(stack=False)
+    b = board_before.copy()
     is_cap = b.is_capture(move)
     cap_piece = b.piece_at(move.to_square) if is_cap else None
     mover = b.piece_at(move.from_square)
@@ -260,7 +338,7 @@ def tactic_of(board_before: chess.Board, move: chess.Move, whose="your"):
         names = " and the ".join(piece_at_name(b, s) for s in valuable[:2])
         kind = "royal fork" if any(b.piece_at(s).piece_type == chess.KING for s in valuable) and \
             any(b.piece_at(s).piece_type == chess.QUEEN for s in valuable) else "fork"
-        return "fork", f"it is a **{kind}**: {whose} {PNAME[mover.piece_type]} attacks the {names} at once"
+        return "fork", f"it is a **{kind}**: {whose} {nick(b, to)} attacks the {names} at once"
     # pin / skewer along the moved slider's lines
     if mover.piece_type in (chess.BISHOP, chess.ROOK, chess.QUEEN):
         for s in targets:
@@ -360,22 +438,23 @@ def describe_move(board: chess.Board, move: chess.Move, own="your", opp="their")
     p = board.piece_at(move.from_square)
     if not p:
         return []
-    after = board.copy(stack=False)
+    after = board.copy()
     after.push(move)
     to = move.to_square
     bits = []
+    pn = nick(board, move.from_square)
     t = tactic_of(board, move, own)
     if board.is_castling(move):
         bits.append("castles: the king gets safe and the rooks connect")
     elif p.piece_type in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(move.from_square) == (0 if me == chess.WHITE else 7):
         central = 2 <= chess.square_file(to) <= 5
-        bits.append(f"develops {own} {PNAME[p.piece_type]}" + (" towards the centre" if central else ""))
+        bits.append(f"develops {own} {pn}" + (" towards the centre" if central else ""))
     elif p.piece_type == chess.PAWN and chess.square_name(to) in ("e4", "d4", "e5", "d5", "c4", "c5", "f4", "f5"):
         bits.append("fights for the centre")
     if board.is_capture(move) and (not t or t[0] != "capture"):
         cap = board.piece_at(to) or chess.Piece(chess.PAWN, not me)
         if not after.attackers(not me, to):
-            bits.append(f"takes the {PNAME[cap.piece_type]} on {chess.square_name(to)} for free")
+            bits.append(f"takes the {nick(board, to) if board.piece_at(to) else 'pawn'} on {chess.square_name(to)} for free")
         elif VAL[cap.piece_type] >= VAL[p.piece_type]:
             bits.append(f"trades on {chess.square_name(to)}")
         else:
@@ -386,7 +465,7 @@ def describe_move(board: chess.Board, move: chess.Move, own="your", opp="their")
     before_h = {x[0] for x in en_prise(board, me)}
     after_h = {x[0] for x in en_prise(after, me)}
     if move.from_square in before_h and to not in after_h:
-        bits.append(f"moves {own} {PNAME[p.piece_type]} out of danger")
+        bits.append(f"moves {own} {pn} out of danger")
     saved = [sq for sq in before_h - {move.from_square} if sq not in after_h and after.piece_at(sq)]
     if saved:
         bits.append(f"defends {own} {piece_at_name(after, saved[0])}")

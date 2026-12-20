@@ -152,6 +152,18 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .chead .who{display:grid;gap:2px;flex:1;white-space:normal}
 .ctools{display:flex;gap:6px}
 .cface{flex:none;border-radius:50%;box-shadow:0 0 0 3px #3a2818}
+.cimg{padding:0;border:0;overflow:hidden;cursor:pointer;background:#3a2818}
+.cimg img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.cimg.talk{animation:cpulse 1s ease-in-out infinite}
+@keyframes cpulse{50%{box-shadow:0 0 0 4px var(--acc),0 0 26px #ff6a3dcc}}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cpick{display:grid;justify-items:center;gap:3px;padding:4px 2px;border-radius:12px;border:2px solid transparent;background:none;color:inherit;cursor:pointer;font:inherit;font-size:12px}
+.cpick img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+.cpick.on{border-color:var(--acc);background:rgba(255,106,61,.12)}
+.cprof{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px}
+.cprof img{width:120px;height:120px;border-radius:12px;object-fit:cover}
+.cprof h4{margin:0 0 2px;font-size:17px}
+@media (max-width:420px){.cprof{grid-template-columns:96px 1fr}.cprof img{width:96px;height:96px}}
 .cface .mouth{transform-box:fill-box;transform-origin:center}
 .cface.talk .mouth{animation:talk .16s ease-in-out infinite alternate}
 .cface.talk{box-shadow:0 0 0 3px var(--acc),0 0 18px #ff6a3d88}
@@ -160,6 +172,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 @keyframes blink{0%,94%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
 .say{position:relative;background:#f4eadd;color:#1d130c;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.45}
 .say b{color:#7a2e10}
+.chip{display:inline;border-radius:7px;padding:0 5px 1px;font-weight:700;cursor:pointer;border-bottom:2px solid var(--mc);background:color-mix(in srgb,var(--mc) 18%,transparent);white-space:normal}
+.chip small{font-weight:800;opacity:.7;font-size:.78em}
+.chip:hover,.chip:focus,.chip.on{color:#1d130c;background:color-mix(in srgb,var(--mc) 40%,transparent);outline:none}
+.chip{color:inherit}.ch-best{--mc:#22a95a}.ch-threat{--mc:#e04040}.ch-plan,.ch-engine{--mc:#2e8fe0}.ch-you{--mc:#e88a1a}.ch-line{--mc:#8c8c8c}
+.cand[data-n]{cursor:pointer;transition:background .15s}
+.cand[data-n]:hover,.cand.on{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.cand .hear{float:right;font-size:12px;font-weight:700;color:var(--c)}
+.vhint{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;background:rgba(246,194,28,.12);border:1px solid rgba(246,194,28,.35);border-radius:10px;padding:6px 8px}
+.camnote{font-size:13px;line-height:1.4;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:10px;padding:8px 10px;margin-top:6px}
+.camnote ul{margin:4px 0 0 18px;padding:0}
 .sec{display:grid;gap:4px}
 .sec h4{margin:0;font:600 13.5px/1.3 Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .sec ul{margin:0;padding-left:18px;display:grid;gap:3px}
@@ -272,7 +294,20 @@ function toast(msg, bad) {
   const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; t.setAttribute('role', 'status'); document.body.append(t);
   setTimeout(() => t.remove(), bad ? 3600 : 2600);
 }
-const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const MARK_RE = /\[\[([a-h][1-8][a-h][1-8][qrbn]?)\|([^|\]]+)\|(\w+)\|([^\]|]+)\]\]/g;
+const mdPlain = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+// coach text: **bold** and move markers [[uci|SAN|role|words]] shown as coloured chips that draw arrows
+const md = s => {
+  s = String(s == null ? '' : s); let out = '', last = 0;
+  for (const m of s.matchAll(MARK_RE)) {
+    const before = s.slice(last, m.index), atStart = m.index === 0 || /[.!?:]\s+$/.test(s.slice(0, m.index));
+    out += mdPlain(before) + `<span class="chip ch-${esc(m[3])}" data-k="${esc(m[1] + '|' + m[3])}" tabindex="0" role="button" title="Show on the board">${esc(atStart ? cap1(m[4]) : m[4])} <small>${esc(m[2])}</small></span>`;
+    last = m.index + m[0].length;
+  }
+  return out + mdPlain(s.slice(last));
+};
+const cap1 = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const marksOf = s => [...String(s || '').matchAll(MARK_RE)].map(m => ({uci: m[1], san: m[2], role: m[3], words: m[4], k: m[1] + '|' + m[3]}));
 function avatar(u, size = 28) {
   const name = (u && (u.display_name || u.username || u.name)) || '?';
   const st = `width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px`;
@@ -585,10 +620,40 @@ const SIGN_ORDER = ['check', 'giver', 'hang', 'pin', 'atk', 'target', 'loose', '
 const SIGNS = (() => { try { return Object.assign({pieces: true, control: false}, JSON.parse(localStorage.getItem('chess.signs'))); } catch (e) { return {pieces: true, control: false}; } })();
 // ---- the coach's voice (the browser's built-in voices) and face
 const COACH = (() => { try { return Object.assign({gender: 'female', voice: '', rate: 1, mute: false}, JSON.parse(localStorage.getItem('chess.coach'))); } catch (e) { return {gender: 'female', voice: '', rate: 1, mute: false}; } })();
+// the coaches: picture, name, a line about their style, and the natural (AI) voice each one speaks with
+const COACHES = [
+  {id: 'woman1', name: 'Maya', gender: 'female', nat: 'af_heart', about: 'Patient and warm. Loves explaining the why behind every move.'},
+  {id: 'woman2', name: 'Ananya', gender: 'female', nat: 'bf_emma', about: 'Calm and precise. Big on solid openings and safe kings.'},
+  {id: 'woman3', name: 'Sofia', gender: 'female', nat: 'af_bella', about: 'Playful and quick. Always hunting for forks and pins.'},
+  {id: 'woman4', name: 'Isha', gender: 'female', nat: 'bf_emma', about: 'Thoughtful. Likes slow plans and well-placed pieces.'},
+  {id: 'woman5', name: 'Zara', gender: 'female', nat: 'af_heart', about: 'Bold attacker. Wants your pieces aimed at the king.'},
+  {id: 'woman6', name: 'Leela', gender: 'female', nat: 'af_bella', about: 'Friendly and encouraging. Turns every mistake into a lesson.'},
+  {id: 'man1', name: 'Arjun', gender: 'male', nat: 'am_michael', about: 'Strict but fair. Never lets a loose piece go unnoticed.'},
+  {id: 'man2', name: 'Kabir', gender: 'male', nat: 'bm_george', about: 'Relaxed storyteller. Loves the classic games of the old masters.'},
+  {id: 'man3', name: 'Rohan', gender: 'male', nat: 'am_fenrir', about: 'Energetic. Pushes you to grab the initiative.'},
+  {id: 'man4', name: 'Vikram', gender: 'male', nat: 'bm_fable', about: 'Sharp tactician. Counts every capture twice.'},
+  {id: 'man5', name: 'Dev', gender: 'male', nat: 'am_michael', about: 'Easy-going. Keeps things simple: develop, castle, connect rooks.'},
+];
+if (!COACHES.some(c => c.id === COACH.id)) {        // first visit: a random coach of the gender chosen before
+  const pool = COACHES.filter(c => c.gender === (COACH.gender || 'female'));
+  COACH.id = pool[Math.floor(Math.random() * pool.length)].id;
+}
+const coachNow = () => COACHES.find(c => c.id === COACH.id) || COACHES[0];
+COACH.gender = coachNow().gender;
+const coachImg = (c, big) => `/static/coach/${c.id}${big ? '' : '-face'}.webp`;
 const saveCoach = () => { try { localStorage.setItem('chess.coach', JSON.stringify(COACH)); } catch (e) { /* ignore */ } };
 const FEMALE_V = /female|woman|zira|samantha|victoria|karen|moira|tessa|fiona|veena|heera|neerja|swara|kalpana|aria|jenny|sonia|libby|natasha|susan|hazel|catherine|allison|ava\b|serena|kate|joanna|salli|kendra|kimberly|ivy|emma|amy|olivia|isha|aditi|raveena|lekha|michelle|ana\b|clara|elizabeth|nicole|zoe|google uk english female|google us english/i;
 const MALE_V = /\bmale\b|\bman\b|david|mark|alex|daniel|fred|oliver|rishi|ravi|prabhat|madhur|guy|ryan|george|james|thomas|arthur|aaron|gordon|\blee\b|brian|matthew|joey|justin|russell|eric|christopher|roger|steffan|william|liam|google uk english male/i;
-let talking = false, coachSettingsOpen = false;
+let talking = false, coachSettingsOpen = false, coachProfileOpen = false;
+function coachProfile() {
+  const c = coachNow(), nv = NAT_VOICES.find(x => x[0] === natVoice());
+  return `<div class="cprof"><img src="${coachImg(c, true)}" alt="Coach ${esc(c.name)}">
+    <div><h4>Coach ${esc(c.name)}</h4><div class="small muted">${c.gender === 'male' ? 'Male' : 'Female'} coach · voice: ${esc(COACH.engine === 'natural' ? (nv ? nv[1].split(' · ')[0] : '') + ' (natural)' : 'device voice')}</div>
+    <p style="margin:6px 0">${esc(c.about)}</p></div>
+    <div class="row" style="grid-column:1/-1;flex-wrap:wrap;gap:6px"><button class="btn sm" id="cpchange">Change coach</button><button class="btn sm" id="cphello">▶ Say hello</button><button class="btn sm" id="cpclose">Close</button></div></div>`;
+}
+const coachHello = c => `Hi, I'm ${c.name}, your coach. ${c.about} Let's play, and I'll tell you the story of every move.`;
+function coachStatus() { return talking ? 'Speaking…' : COACH.mute ? 'Voice off' : (COACH.engine === 'natural' && NAT.state === 'loading') ? `Getting my natural voice… ${NAT.pct}%` : 'Here to help'; }
 function englishVoices() { return window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en(-|_|$)/i.test(v.lang)) : []; }
 function voiceGender(v) { return FEMALE_V.test(v.name) ? 'female' : MALE_V.test(v.name) ? 'male' : ''; }
 function pickVoice() {
@@ -596,29 +661,113 @@ function pickVoice() {
   if (COACH.voice) { const v = vs.find(x => x.name === COACH.voice); if (v) return v; }
   const want = vs.filter(v => voiceGender(v) === COACH.gender);
   const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/en-IN/i.test(v.lang) ? 2 : /en-GB|en-US/i.test(v.lang) ? 1 : 0) + (/google/i.test(v.name) ? 1 : 0);
-  return (want.length ? want : vs).sort((a, b) => score(b) - score(a))[0] || null;
+  const ranked = (want.length ? want : vs).sort((a, b) => score(b) - score(a));
+  const good = ranked.filter(v => score(v) >= score(ranked[0] || {name: ''}) - 1);   // the better voices only
+  const k = COACHES.filter(c => c.gender === COACH.gender).findIndex(c => c.id === COACH.id);
+  return good.length ? good[Math.max(k, 0) % good.length] : ranked[0] || null;
 }
 function setTalking(on) {
   talking = on;
   document.querySelectorAll('.cface').forEach(f => f.classList.toggle('talk', on));
-  const st = document.getElementById('cstatus'); if (st) st.textContent = on ? 'Speaking…' : COACH.mute ? 'Voice off' : 'Here to help';
+  const st = document.getElementById('cstatus'); if (st) st.textContent = coachStatus();
+}
+// Speech: the text is read one sentence at a time with a short pause between sentences, and the
+// arrows for the moves in each sentence light up while it is spoken. Two engines:
+//  'natural' - Kokoro, a free open-source AI voice that runs inside the browser (about 90 MB, downloaded once)
+//  'device'  - the voices built into the browser and device
+const NAT_VOICES = [['af_heart', 'Heart · American · female'], ['af_bella', 'Bella · American · female'], ['bf_emma', 'Emma · British · female'],
+  ['am_michael', 'Michael · American · male'], ['am_fenrir', 'Fenrir · American · male'], ['bm_george', 'George · British · male'], ['bm_fable', 'Fable · British · male']];
+const natGender = id => /^.f_/.test(id) ? 'female' : 'male';
+const KOKORO_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
+let NAT = {state: 'off', tts: null, pct: 0, err: ''};          // off | loading | ready | failed
+let speechGen = 0, audioCtx = null, curSrc = null, onSpeakMarks = null;
+function natVoice() { const v = COACH.natVoice; return v && NAT_VOICES.some(x => x[0] === v) && natGender(v) === COACH.gender ? v : coachNow().nat; }
+async function loadNatural() {
+  if (NAT.state === 'ready' || NAT.state === 'loading') return NAT.state === 'ready';
+  NAT = {state: 'loading', tts: null, pct: 0, err: ''}; drawCoachSettings(); setTalking(talking);
+  try {
+    const mod = await import(KOKORO_URL);
+    const files = {};
+    NAT.tts = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {dtype: 'q8', device: 'wasm',
+      progress_callback: p => { if (p && p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const t = Object.values(files).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]); const pct = Math.round(100 * t[0] / Math.max(t[1], 1)); if (pct !== NAT.pct) { NAT.pct = pct; const el = document.getElementById('natpct'); if (el) el.textContent = pct + '%'; setTalking(talking); } } }});
+    NAT.state = 'ready';
+  } catch (e) {
+    console.warn('natural voice', e);
+    NAT = {state: 'failed', tts: null, pct: 0, err: String(e && e.message || e).slice(0, 140)};
+    toast('The natural voice could not load here, so I\'m using the device voice', true);
+  }
+  drawCoachSettings(); setTalking(talking);
+  return NAT.state === 'ready';
+}
+let speechQ = [], speechBusy = false;
+function stopSpeech() {
+  speechGen++; speechQ = []; speechBusy = false;
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  try { if (curSrc) curSrc.stop(); } catch (e) { /* ignore */ }
+  curSrc = null; setTalking(false); if (onSpeakMarks) onSpeakMarks(null);
+}
+function sentences(text) {
+  // split on sentence ends, never inside a move marker; the voice gets words, the board gets the markers
+  const safe = String(text || '').replace(MARK_RE, m => m.replace(/[.!?:]/g, c => ({'.': '\u2024', '!': '\u01c3', '?': '\u0294', ':': '\u2236'})[c]));
+  const parts = safe.split(/(?<=[.!?])\s+(?=[A-Z\u201c"\[])|(?<=:)\s+(?=\[\[)/).map(x => x.replace(/[\u2024\u01c3\u0294\u2236]/g, c => ({'\u2024': '.', '\u01c3': '!', '\u0294': '?', '\u2236': ':'})[c]));
+  return parts.map(p => ({marks: marksOf(p), words: cap1(p.replace(MARK_RE, (m0, u, san, role, w) => w).replace(/\*\*/g, '').replace(/\(([A-E]\d\d)\)/g, '').replace(/\s+/g, ' ').trim())}))
+    .filter(p => /[a-z0-9]/i.test(p.words));
 }
 function speak(text, force) {
   try { speakNow(text, force); } catch (e) { console.warn('speech', e); setTalking(false); }
 }
 function speakNow(text, force) {
-  if (!text || !window.speechSynthesis || (COACH.mute && !force)) return;
-  const u = new SpeechSynthesisUtterance(text);
+  if (!text || (COACH.mute && !force)) return;
+  if (force) stopSpeech();
+  const parts = sentences(text); if (!parts.length) return;
+  if (COACH.engine === 'natural' && NAT.state === 'off') loadNatural();
+  if (speechQ.length > 10) speechQ = [];            // fell far behind: drop the old notes
+  speechQ.push(...parts);
+  if (!speechBusy) runSpeech();
+}
+function runSpeech() {
+  // speak the queue one sentence at a time, with a pause after each sentence
+  const gen = speechGen, gap = 380;
+  const p = speechQ.shift();
+  const mark = x => { if (onSpeakMarks) onSpeakMarks(x ? x.marks : null); };
+  if (!p) { speechBusy = false; setTalking(false); mark(null); return; }
+  speechBusy = true;
+  const next = () => { if (gen !== speechGen) return; mark(null); setTimeout(() => { if (gen === speechGen) runSpeech(); }, gap); };
+  if (COACH.engine === 'natural' && NAT.state === 'ready') {
+    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { /* ignore */ }
+    const voice = natVoice(), speed = COACH.rate;
+    const make = x => x.audio || (x.audio = NAT.tts.generate(x.words, {voice, speed}));
+    setTalking(true);
+    make(p).then(audio => {
+      if (gen !== speechGen) return;
+      if (speechQ[0]) make(speechQ[0]);          // prepare the next sentence while this one plays
+      const buf = audioCtx.createBuffer(1, audio.audio.length, audio.sampling_rate);
+      buf.copyToChannel(audio.audio, 0);
+      const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination);
+      src.onended = () => { if (curSrc === src) curSrc = null; next(); };
+      curSrc = src; mark(p); src.start();
+    }).catch(e => { console.warn('natural voice', e); next(); });
+    return;
+  }
+  if (!window.speechSynthesis) { speechBusy = false; return; }
   const v = pickVoice();
+  const u = new SpeechSynthesisUtterance(p.words);
   if (v) u.voice = v;
-  u.rate = COACH.rate;
+  u.rate = COACH.rate * 0.95;
   u.pitch = v && voiceGender(v) && voiceGender(v) !== COACH.gender ? (COACH.gender === 'female' ? 1.3 : 0.75) : 1;
-  u.onstart = () => setTalking(true);
-  u.onend = u.onerror = () => { if (!speechSynthesis.speaking) setTalking(false); };
+  u.onstart = () => { setTalking(true); mark(p); };
+  let went = false;
+  const go = () => { if (went) return; went = true; next(); };
+  u.onend = go; u.onerror = go;
   speechSynthesis.speak(u);
 }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (coachSettingsOpen) drawCoachSettings(); };
+if (COACH.engine === 'natural') setTimeout(loadNatural, 1500);
 function coachFace(gender, size = 58) {
+  const c = coachNow();
+  return `<button class="cface cimg${talking ? ' talk' : ''}" id="cfacebtn" style="width:${size}px;height:${size}px" title="Coach ${esc(c.name)}: tap for profile" aria-label="Coach ${esc(c.name)} profile"><img src="${coachImg(c)}" alt="Coach ${esc(c.name)}" width="${size}" height="${size}"></button>`;
+}
+function coachFaceSvg(gender, size = 58) {
   const f = gender !== 'male';
   const skin = f ? '#f1c49f' : '#d9a37a', hair = f ? '#3b2416' : '#24170f', shirt = f ? '#2f7d6d' : '#3c5a99';
   return `<svg class="cface${talking ? ' talk' : ''}" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Coach (${f ? 'female' : 'male'})">
@@ -641,17 +790,28 @@ function coachFace(gender, size = 58) {
 }
 function drawCoachSettings() {
   const box = document.getElementById('csetbox'); if (!box) return;
-  const vs = englishVoices();
+  const vs = englishVoices(), nat = COACH.engine === 'natural';
+  const natInfo = NAT.state === 'loading' ? `Downloading the voice… <b id="natpct">${NAT.pct}%</b> (about 90 MB, only the first time)`
+    : NAT.state === 'ready' ? 'Natural voice ready ✓' : NAT.state === 'failed' ? `Couldn't load it on this device (${esc(NAT.err)}). Using the device voice.`
+    : 'A free AI voice that runs on your device. About 90 MB is downloaded the first time, then it works offline. Best on a laptop or a recent phone.';
   box.innerHTML = `<div class="cset">
-    <div><div class="small muted" style="margin-bottom:4px">Coach</div><div class="seg" id="cgender"><button data-v="female" class="${COACH.gender === 'female' ? 'on' : ''}">👩 Maya (female)</button><button data-v="male" class="${COACH.gender === 'male' ? 'on' : ''}">👨 Arjun (male)</button></div></div>
-    <label class="f">Voice<select id="cvoice"><option value="">Automatic (best ${COACH.gender} voice)</option>${vs.map(v => `<option value="${esc(v.name)}" ${COACH.voice === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${voiceGender(v) ? ' · ' + voiceGender(v) : ''}</option>`).join('')}</select></label>
-    <label class="f">Speed <input type="range" id="crate" min="0.7" max="1.4" step="0.05" value="${COACH.rate}" style="accent-color:var(--acc)"></label>
-    <div class="row"><button class="btn sm" id="ctest">▶ Test the voice</button><span class="small muted">${vs.length ? vs.length + ' English voices on this device' : 'No voices found on this device'}</span></div>
-    <div class="small muted">Voices come from your browser and device. Microsoft Edge and Chrome include natural-sounding AI voices.</div></div>`;
-  box.querySelectorAll('#cgender button').forEach(b => b.onclick = () => { COACH.gender = b.dataset.v; COACH.voice = ''; saveCoach(); route_redraw(); });
-  document.getElementById('cvoice').onchange = e => { COACH.voice = e.target.value; saveCoach(); };
+    <div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small muted">Choose your coach</span><button class="btn sm" id="crandom">🎲 Surprise me</button></div>
+      <div class="cgrid" id="cpicker">${COACHES.map(c => `<button class="cpick${c.id === COACH.id ? ' on' : ''}" data-id="${c.id}" title="${esc(c.about)}"><img src="${coachImg(c)}" alt="" loading="lazy">${esc(c.name)}</button>`).join('')}</div></div>
+    <div><div class="small muted" style="margin-bottom:4px">Voice type</div><div class="seg" id="cengine"><button data-v="natural" class="${nat ? 'on' : ''}">✨ Natural (AI)</button><button data-v="device" class="${nat ? '' : 'on'}">📱 Device voices</button></div></div>
+    ${nat ? `<label class="f">Natural voice<select id="cnat">${NAT_VOICES.filter(x => natGender(x[0]) === COACH.gender).map(x => `<option value="${x[0]}" ${natVoice() === x[0] ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>
+      <div class="small muted">${natInfo}</div>`
+    : `<label class="f">Voice<select id="cvoice"><option value="">Automatic (best ${COACH.gender} voice)</option>${vs.map(v => `<option value="${esc(v.name)}" ${COACH.voice === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${voiceGender(v) ? ' · ' + voiceGender(v) : ''}</option>`).join('')}</select></label>
+      <div class="small muted">${vs.length ? vs.length + ' English voices on this device. Edge and Chrome include smoother "Natural" or "Google" voices.' : 'No voices found on this device.'}</div>`}
+    <label class="f">Speed <input type="range" id="crate" min="0.7" max="1.3" step="0.05" value="${COACH.rate}" style="accent-color:var(--acc)"></label>
+    <div class="row"><button class="btn sm" id="ctest">▶ Test the voice</button></div></div>`;
+  const choose = id => { const c = COACHES.find(x => x.id === id); if (!c) return; COACH.id = c.id; COACH.gender = c.gender; COACH.voice = ''; COACH.natVoice = ''; saveCoach(); route_redraw(); speak(coachHello(c), true); };
+  box.querySelectorAll('#cpicker .cpick').forEach(b => b.onclick = () => choose(b.dataset.id));
+  document.getElementById('crandom').onclick = () => { const others = COACHES.filter(c => c.id !== COACH.id); choose(others[Math.floor(Math.random() * others.length)].id); };
+  box.querySelectorAll('#cengine button').forEach(b => b.onclick = () => { COACH.engine = b.dataset.v; COACH.natHint = 1; saveCoach(); if (COACH.engine === 'natural') loadNatural(); route_redraw(); });
+  const cv = document.getElementById('cvoice'); if (cv) cv.onchange = e => { COACH.voice = e.target.value; saveCoach(); };
+  const cn = document.getElementById('cnat'); if (cn) cn.onchange = e => { COACH.natVoice = e.target.value; saveCoach(); };
   document.getElementById('crate').oninput = e => { COACH.rate = Number(e.target.value); saveCoach(); };
-  document.getElementById('ctest').onclick = () => { speechSynthesis.cancel(); speak(`Hi, I'm your coach ${COACH.gender === 'male' ? 'Arjun' : 'Maya'}. I'll explain every move and help you find better ones.`, true); };
+  document.getElementById('ctest').onclick = () => speak(coachHello(coachNow()), true);
 }
 let route_redraw = () => {};
 const PIECE_TIPS = {p: 'Pawns move straight forward one square (two from their starting square) and capture one square diagonally.',
@@ -669,6 +829,21 @@ function viewGame(v, gid) {
   let better = null;                     // {ply, best, played}: arrows for "show the better move"
   let chatMsgs = [], chatReady = false, muted = false;
   let suggestion = null, asking = false, editing = null, spoken = null;
+  let speakingCand = null;
+  let lastA = null, hoverK = null, pinK = null, pinCard = null, speakingKs = null;   // story arrows
+  const STORY_COL = {best: '#3fd57a', threat: '#ff5050', plan: '#4fb3ff', engine: '#4fb3ff', you: '#f39a2b', line: '#c9c9c9'};
+  const shownCard = () => !G || editing || !myColor || G.mode !== 'engine' ? null : review !== null ? G.coach[review] : suggestion || G.coach[G.moves.length];
+  const redrawBoard = () => { if (G) drawBoard(shown(), lastA); markChips(); };
+  function markChips() {
+    const act = new Set(activeKs() || []);
+    document.querySelectorAll('#coachbox .chip').forEach(el => el.classList.toggle('on', act.has(el.dataset.k)));
+  }
+  function activeKs() { return hoverK ? [hoverK] : speakingKs || (pinK ? [pinK] : null); }
+  onSpeakMarks = marks => {
+    speakingKs = marks && marks.length ? marks.map(m => m.k) : null;
+    if (!marks && speakingCand !== null && !speechBusy) { speakingCand = null; pinK = null; const el = document.querySelector('#coachbox .cand.on'); if (el) { drawCoach(); } }
+    redrawBoard();
+  };
   v.innerHTML = `<div class="game">
     <div class="bcol" id="bcol">
       <div class="pbar" id="ptop"></div>
@@ -716,7 +891,7 @@ function viewGame(v, gid) {
       else if (m.t === 'chat_history') { chatMsgs = m.msgs; renderChat(true); }
       else if (m.t === 'chat') onChat(m.msg);
       else if (m.t === 'rtc') onRtc(m.data);
-      else if (m.t === 'suggest') { asking = false; if (G && m.data.ply === G.moves.length) { suggestion = m.data; review = null; draw(); speak(m.data.say); } }
+      else if (m.t === 'suggest') { asking = false; if (G && m.data.ply === G.moves.length) { suggestion = m.data; review = null; draw(); speak(m.data.story || m.data.say); } }
     };
     ws.onclose = () => {
       if (closed) return;
@@ -753,6 +928,7 @@ function viewGame(v, gid) {
     if (!G) return;
     const c = shown();
     const A = learnOn() && !editing ? analyse(new Chess(c.fen()), myColor, G.moves.length) : null;
+    lastA = A;
     drawBoard(c, A); drawPlayers(c); drawStatus(); drawBanner(); drawEditor(); drawLearn(A); drawCoach(); drawActions(); drawMoves(); drawReview();
     if (!chatReady) setupChat(); else drawCall();
     const showOpening = G.opening && (G.mode === 'engine' || G.status !== 'active');
@@ -805,7 +981,7 @@ function viewGame(v, gid) {
     }
     // arrows: hint (gold) and pin lines (purple)
     const xy = i => { const f = i % 8, r = Math.floor(i / 8); return [(flip ? 7 - f : f) + .5, (flip ? r : 7 - r) + .5]; };
-    let svg = `<svg viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f6c21c"/></marker><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5050"/></marker><marker id="ag" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fd57a"/></marker><marker id="ab" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>${CAND_COL.map((c, n) => `<marker id="ac${n}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
+    let svg = `<svg viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f6c21c"/></marker><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5050"/></marker><marker id="ag" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fd57a"/></marker><marker id="ab" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>${Object.entries(STORY_COL).map(([k, c]) => `<marker id="sm_${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}${CAND_COL.map((c, n) => `<marker id="ac${n}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
     let under = '<svg class="under" viewBox="0 0 8 8" aria-hidden="true">';
     if (A && SIGNS.pieces) for (const pn of A.pins) { const [x1, y1] = xy(pn.by), [x2, y2] = xy(pn.king); under += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8e4bf0" stroke-width=".06" stroke-dasharray=".16 .1" opacity=".75"/>`; }
     under += '</svg>';
@@ -823,6 +999,20 @@ function viewGame(v, gid) {
       svg += `<line x1="${x1}" y1="${y1}" x2="${x1 + dx * kk}" y2="${y1 + dy * kk}" stroke="${col}" stroke-width="${.16 - n * .03}" stroke-linecap="round" marker-end="url(#ac${n})" opacity=".9"/>
         <circle cx="${x1}" cy="${y1}" r=".17" fill="${col}"/><text x="${x1}" y="${y1 + .07}" font-size=".2" text-anchor="middle" font-weight="800" fill="#1d130c">${n + 1}</text>`;
     });
+    // arrows for the moves named in the coach's story: green better, red threat, blue plan
+    const card = shownCard();
+    if (card !== pinCard) { pinCard = card; pinK = null; hoverK = null; }
+    if (card) {
+      const marks = marksOf(card.story || card.summary), act = activeKs(), seen = new Set();
+      const show = act ? marks.filter(m => act.includes(m.k)) : (suggestion && card === suggestion) ? [] : marks.filter(m => ['best', 'threat', 'plan'].includes(m.role));
+      for (const m of show) {
+        if (seen.has(m.k)) continue; seen.add(m.k);
+        const col = STORY_COL[m.role] || '#3fd57a';
+        const [x1, y1] = xy(sqIdx(m.uci.slice(0, 2))), [x2, y2] = xy(sqIdx(m.uci.slice(2, 4)));
+        const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), k = (L - .38) / L;
+        svg += `<line class="sarrow" x1="${x1}" y1="${y1}" x2="${x1 + dx * k}" y2="${y1 + dy * k}" stroke="${col}" stroke-width="${act ? .19 : .14}" stroke-linecap="round" marker-end="url(#sm_${m.role in STORY_COL ? m.role : 'best'})" opacity="${act ? .95 : .8}"/>`;
+      }
+    }
     if (better && review === better.ply - 1) {
       for (const [uci, col] of [[better.played, '#ff5050'], [better.best, '#3fd57a']]) {
         const [x1, y1] = xy(sqIdx(uci.slice(0, 2))), [x2, y2] = xy(sqIdx(uci.slice(2, 4)));
@@ -1050,7 +1240,7 @@ function viewGame(v, gid) {
   }
   function finishMove(uci) {
     ch.move({from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4]});   // show it straight away
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    stopSpeech();
     suggestion = null;
     sel = null; hint = null;
     send({t: 'move', uci});
@@ -1137,7 +1327,7 @@ function viewGame(v, gid) {
     if (!G || !myColor || G.mode !== 'engine') return;
     const keys = Object.keys(G.coach || {}).map(Number).sort((a, b) => a - b);
     if (spoken === null) { spoken = new Set(keys); return; }       // don't read out old comments on page load
-    for (const k of keys) if (!spoken.has(k)) { spoken.add(k); if (G.status === 'active' || k === G.moves.length) speak(G.coach[k].say); }
+    for (const k of keys) if (!spoken.has(k)) { spoken.add(k); if (G.status === 'active' || k === G.moves.length) speak(G.coach[k].story || G.coach[k].say); }
   }
   function drawCoach() {
     const box = $('#coachbox');
@@ -1166,20 +1356,48 @@ function viewGame(v, gid) {
         <button class="btn sm" id="ctb" ${G.moves.length ? '' : 'disabled'}>↶ Take back</button>
         ${suggestion ? '<button class="btn sm" id="chide">Hide suggestions</button>' : ''}</div>` : '';
     box.innerHTML = `<section class="card coachp" aria-label="Coach">
-      <div class="chead">${coachFace(COACH.gender, 58)}<div class="who"><b>Coach ${COACH.gender === 'male' ? 'Arjun' : 'Maya'}</b><span class="small muted" id="cstatus">${talking ? 'Speaking…' : COACH.mute ? 'Voice off' : 'Here to help'}</span></div>
+      <div class="chead">${coachFace(COACH.gender, 58)}<div class="who"><b>Coach ${esc(coachNow().name)}</b><span class="small muted" id="cstatus">${esc(coachStatus())}</span></div>
         <div class="ctools"><button class="ibtn" id="cmute" title="${COACH.mute ? 'Turn the coach\'s voice on' : 'Mute the coach'}" aria-label="Coach voice">${COACH.mute ? '🔇' : '🔊'}</button>
         <button class="ibtn" id="cset" title="Coach settings" aria-label="Coach settings">⚙️</button></div></div>
+      ${coachProfileOpen ? coachProfile() : ''}
       <div id="csetbox" ${coachSettingsOpen ? '' : 'hidden'}></div>
-      ${body}${actions}</section>`;
+      ${!COACH.natHint && COACH.engine !== 'natural' && !COACH.mute ? `<div class="vhint">✨ Want a more human voice? <button class="btn sm" id="nattry">Try the natural voice</button><button class="btn sm" id="natno" aria-label="No thanks">✕</button><span class="small muted">about 90 MB, once</span></div>` : ''}
+      ${body}${G.learn ? '<div class="small muted">Tap a coloured move to see it on the board: green better, red threat, blue plan.</div>' : ''}${actions}</section>`;
     if (coachSettingsOpen) drawCoachSettings();
-    $('#cmute').onclick = () => { COACH.mute = !COACH.mute; saveCoach(); if (COACH.mute && window.speechSynthesis) speechSynthesis.cancel(); setTalking(false); drawCoach(); };
+    const fb = $('#cfacebtn'); if (fb) fb.onclick = () => { coachProfileOpen = !coachProfileOpen; drawCoach(); };
+    const pc = $('#cpclose'); if (pc) pc.onclick = () => { coachProfileOpen = false; drawCoach(); };
+    const ph = $('#cphello'); if (ph) ph.onclick = () => speak(coachHello(coachNow()), true);
+    const pch = $('#cpchange'); if (pch) pch.onclick = () => { coachProfileOpen = false; coachSettingsOpen = true; drawCoach(); };
+    box.querySelectorAll('.chip').forEach(el => {
+      const k = el.dataset.k;
+      el.onmouseenter = () => { hoverK = k; redrawBoard(); };
+      el.onmouseleave = () => { hoverK = null; redrawBoard(); };
+      el.onclick = () => { hoverK = null; pinK = pinK === k ? null : k; redrawBoard(); };
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+    });
+    markChips();
+    box.querySelectorAll('.cand[data-n]').forEach(el => {
+      const go = e => {
+        if (e && e.target.closest('.chip')) return;             // a chip inside the card only shows its arrow
+        const n = +el.dataset.n, c = suggestion && suggestion.candidates[n]; if (!c) return;
+        const text = c.story || `${c.san}. ${(c.pros || []).join(' ')} ${(c.cons || []).join(' ')}`;
+        speak(text, true);
+        speakingCand = n; pinK = c.uci + '|best';
+        drawCoach(); redrawBoard();
+      };
+      el.onclick = go;
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+    const nh = $('#nattry'); if (nh) nh.onclick = () => { COACH.engine = 'natural'; COACH.natHint = 1; saveCoach(); loadNatural().then(ok => { if (ok) speak(`Hello! This is my natural voice. Much nicer, isn't it?`, true); }); drawCoach(); };
+    const nx = $('#natno'); if (nx) nx.onclick = () => { COACH.natHint = 1; saveCoach(); drawCoach(); };
+    $('#cmute').onclick = () => { COACH.mute = !COACH.mute; saveCoach(); if (COACH.mute) stopSpeech(); setTalking(false); drawCoach(); };
     $('#cset').onclick = () => { coachSettingsOpen = !coachSettingsOpen; drawCoach(); };
     const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
     on('cask', () => { asking = true; send({t: 'suggest'}); drawCoach(); });
     on('chint', () => { send({t: 'hint'}); });
-    on('ctb', () => { if (window.speechSynthesis) speechSynthesis.cancel(); send({t: 'takeback'}); });
+    on('ctb', () => { stopSpeech(); send({t: 'takeback'}); });
     on('chide', () => { suggestion = null; draw(); });
-    on('creplay', () => { const r = review !== null ? G.coach[review] : suggestion || G.coach[G.moves.length]; if (r) speak(r.say, true); });
+    on('creplay', () => { const r = review !== null ? G.coach[review] : suggestion || G.coach[G.moves.length]; if (r) speak(r.story || r.say, true); });
     const sb = $('#showbetter');
     if (sb) sb.onclick = () => { const r = G.coach[+sb.dataset.ply]; better = {ply: r.ply, best: r.best.uci, played: r.uci}; review = r.ply - 1; sel = null; draw(); };
   }
@@ -1219,10 +1437,10 @@ function viewGame(v, gid) {
   const CAND_COL = ['#3fd57a', '#4fb3ff', '#c08bff'];
   function suggestCard(s) {
     return `<div class="coach-card"><div class="say">${md(s.summary)}</div>
-      ${s.candidates.map((c, n) => `<div class="cand" style="--c:${CAND_COL[n]}"><div><span class="n">${n + 1}</span><b>${esc(c.san)}</b> <span class="small muted">· ${esc(c.eval_text)}</span></div>
+      ${s.candidates.map((c, n) => `<div class="cand${speakingCand === n ? ' on' : ''}" style="--c:${CAND_COL[n]}" data-n="${n}" role="button" tabindex="0" title="Tap to hear the coach explain this move"><div><span class="n">${n + 1}</span><b>${esc(c.san)}</b> <span class="small muted">· ${esc(c.eval_text)}</span><span class="hear">${speakingCand === n ? '🔊 Speaking…' : '🔈 Hear it'}</span></div>
         ${list('👍 Good about it', c.pros)}${list('👎 Watch out', c.cons)}<div class="line">${esc(c.line)}</div></div>`).join('')}
       ${list('📍 Where you stand', s.situation)}
-      <div class="small muted">The numbered arrows on the board match these moves.</div>
+      <div class="small muted">The numbered arrows on the board match these moves. Tap a move to hear the coach explain it.</div>
       <div><button class="btn sm" id="creplay">🔁 Say it again</button></div></div>`;
   }
   function coachSummary() {
@@ -1380,7 +1598,7 @@ function viewGame(v, gid) {
   }
   function startEdit() {
     editing = {grid: gridFromFen(ch.fen()), turn: ch.turn(), pick: 'wq'};
-    sel = null; suggestion = null; hint = null; if (window.speechSynthesis) speechSynthesis.cancel(); draw();
+    sel = null; suggestion = null; hint = null; stopSpeech(); draw();
   }
   function editPlace(i) {
     const g = editing.grid;
@@ -1433,13 +1651,15 @@ function viewGame(v, gid) {
     const other = myColor === 'w' ? G.black : G.white;
     ring.innerHTML = callState === 'incoming' ? `<div class="ring">${theirVideo ? '📹' : '📞'} <b>${esc(other ? other.name : 'Your opponent')}</b> wants a ${theirVideo ? 'video call' : 'voice chat'}
       ${theirVideo ? '<button class="btn sm pri" id="caccv">Join with video</button><button class="btn sm" id="cacc">Audio only</button>' : '<button class="btn sm pri" id="cacc">Join</button>'}<button class="btn sm" id="cdec">Not now</button></div>` : '';
-    if (callState === 'idle') bar.innerHTML = `<button class="btn sm" id="cstart" ${other ? '' : 'disabled'}>🎙 Voice</button><button class="btn sm" id="cstartv" ${other ? '' : 'disabled'}>📹 Video</button>`;
+    if (callState === 'idle') bar.innerHTML = `<button class="btn sm" id="cstart" ${other ? '' : 'disabled'}>🎙 Voice</button><button class="btn sm" id="cstartv" ${other ? '' : 'disabled'}>📹 Video</button><button class="btn sm" id="ctestcam" title="Check your camera and microphone">🔧 Test camera</button>`;
     else if (callState === 'calling') bar.innerHTML = `<span class="spin"></span> Calling… <button class="btn sm" id="cend">Cancel</button>`;
     else if (callState === 'connecting') bar.innerHTML = `<span class="spin"></span> Connecting… <button class="btn sm" id="cend">Hang up</button>`;
     else if (callState === 'live') bar.innerHTML = `<span class="live"></span><span id="ctime">0:00</span>
       <button class="btn sm" id="cmic" title="Microphone">${micOn ? '🎙' : '🔇'}</button>${localStream && localStream.getVideoTracks().length ? `<button class="btn sm" id="ccam" title="Camera">${camOn ? '📷' : '🚫'}</button>` : ''}<button class="btn sm danger" id="cend">Hang up</button>`;
     else bar.innerHTML = '';
+    if (camNote) ring.insertAdjacentHTML('beforeend', `<div class="camnote">${camNote} <button class="btn sm" id="cnoteok">OK</button></div>`);
     const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
+    on('ctestcam', testCamera); on('cnoteok', () => { camNote = ''; drawCall(); });
     on('cstart', () => startCall(false)); on('cstartv', () => startCall(true)); on('cend', () => endCall(true));
     on('cacc', () => acceptCall(false)); on('caccv', () => acceptCall(true));
     on('cdec', () => { rtc({type: 'decline'}); callState = 'idle'; drawCall(); });
@@ -1455,15 +1675,57 @@ function viewGame(v, gid) {
     if (lv) lv.hidden = !(localStream && localStream.getVideoTracks().length);
   }
   const callTick = setInterval(() => { const el = $('#ctime'); if (el && callState === 'live') { const s = Math.floor((Date.now() - callStart) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } drawVideo(); }, 1000);
+  let camNote = '';
+  function mediaHelp(e, what) {
+    // explain the real reason the browser gave, with steps for Brave and Chrome on Android
+    const ua = navigator.userAgent, android = /Android/i.test(ua), brave = !!navigator.brave;
+    const name = e && e.name || 'Error';
+    const steps = [];
+    let head;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      head = `This browser doesn't allow ${what} here. Calls need the https:// address of the site and a recent browser.`;
+    } else if (name === 'NotAllowedError' || name === 'SecurityError') {
+      head = `The ${what} permission was blocked (${name}).`;
+      steps.push('Tap the lock or settings icon next to the address, open Permissions (Site settings) and allow Camera and Microphone, then reload the page.');
+      if (android) steps.push(`On Android, also check Settings → Apps → ${brave ? 'Brave' : 'your browser'} → Permissions: Camera and Microphone must be allowed.`);
+      if (brave) steps.push('In Brave: Settings → Site settings → Camera (and Microphone) must be set to "Ask first". If Autoplay is blocked for this site, allow it too: Brave can treat a blocked autoplay as a blocked camera.');
+      steps.push('Private / incognito tabs often refuse or forget these permissions. Try a normal tab, or Chrome.');
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      head = `No ${what} was found on this device (${name}).`;
+    } else if (name === 'NotReadableError' || name === 'AbortError') {
+      head = `The ${what} is busy (${name}). Close other apps or tabs that use it (camera app, another call) and try again.`;
+    } else {
+      head = `The ${what} could not start (${name}${e && e.message ? ': ' + e.message : ''}).`;
+    }
+    return `<b>${esc(head)}</b>${steps.length ? `<ul>${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+  }
   async function getMedia(video) {
     if (localStream) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camNote = mediaHelp(null, video ? 'camera' : 'microphone'); drawCall(); return false; }
+    const audio = {echoCancellation: true, noiseSuppression: true};
     try {
-      localStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}, video: video ? {width: {ideal: 640}, height: {ideal: 400}, facingMode: 'user'} : false});
-      return true;
+      localStream = await navigator.mediaDevices.getUserMedia({audio, video: video ? {width: {ideal: 640}, height: {ideal: 400}, facingMode: 'user'} : false});
+      camNote = ''; return true;
     } catch (e) {
-      if (video) { toast('Camera not available: joining with audio only'); return getMedia(false); }
-      toast('Microphone permission was refused'); return false;
+      console.warn('getUserMedia', e.name, e.message);
+      if (video && e.name === 'OverconstrainedError') {
+        try { localStream = await navigator.mediaDevices.getUserMedia({audio, video: true}); camNote = ''; return true; } catch (e2) { e = e2; }
+      }
+      camNote = mediaHelp(e, video ? 'camera' : 'microphone');
+      if (video) { toast(`Camera not available (${e.name}): joining with audio only. See the note under the call buttons.`, true); drawCall(); return getMedia(false); }
+      toast(`Microphone not available (${e.name})`, true); drawCall(); return false;
     }
+  }
+  async function testCamera() {
+    let st;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}, audio: true});
+      camNote = '<b>✓ Camera and microphone work.</b> You can start a video call.';
+      const lv = $('#lv'), box = $('#vidbox');
+      if (lv && box && callState === 'idle') { box.hidden = false; lv.hidden = false; lv.srcObject = st; setTimeout(() => { lv.srcObject = null; drawVideo(); }, 3000); }
+      setTimeout(() => st.getTracks().forEach(t => t.stop()), 3000);
+    } catch (e) { camNote = mediaHelp(e, 'camera'); }
+    drawCall();
   }
   async function makePc() {
     const cfg = await api('/api/rtc-config');
@@ -1521,7 +1783,7 @@ function viewGame(v, gid) {
     } catch (e) { console.warn('rtc', e); }
   }
 
-  cleanup = () => { route_redraw = () => {}; window.removeEventListener('resize', layout); if (window.speechSynthesis) speechSynthesis.cancel(); closed = true; clearInterval(tick); clearInterval(awake); clearInterval(callTick); document.removeEventListener('keydown', onKey); if (callState !== 'idle') endCall(true); if (rec) rec.stop(); if (ws) ws.close(); };
+  cleanup = () => { route_redraw = () => {}; onSpeakMarks = null; window.removeEventListener('resize', layout); stopSpeech(); closed = true; clearInterval(tick); clearInterval(awake); clearInterval(callTick); document.removeEventListener('keydown', onKey); if (callState !== 'idle') endCall(true); if (rec) rec.stop(); if (ws) ws.close(); };
   api('/api/games/' + gid).then(setState).catch(e => { $('#status').textContent = e.status === 404 ? 'This game does not exist.' : e.message; closed = true; });
   connect();
 }

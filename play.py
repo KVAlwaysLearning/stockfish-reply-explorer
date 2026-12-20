@@ -23,6 +23,8 @@ from fastapi import APIRouter, HTTPException, Request, Response, WebSocket, WebS
 from starlette.concurrency import run_in_threadpool
 
 import coach
+import narrator
+import story
 import db
 from db import now_ms
 
@@ -453,6 +455,14 @@ async def analysis3(lv: Live, board: chess.Board, secs=None):
     return infos
 
 
+def tell(fn, r, *args):
+    """Add the story version of the coach's notes; keep the plain notes if anything goes wrong."""
+    try:
+        fn(r, *args)
+    except Exception as e:  # noqa: BLE001
+        print("Story failed:", repr(e), flush=True)
+
+
 async def store_coach(lv: Live, ply: int, prefix, r):
     async with lv.lock:
         if (lv.g["moves"] or "").split()[:ply] != prefix:
@@ -480,11 +490,13 @@ def start_engine_note(lv: Live, before: chess.Board, move: chess.Move):
             nb = coach.flipped(after) if not after.is_check() else None
             threat = (await engine_analyse(nb, 1, COACH_SECS * 0.6))[0] if nb is not None and ENGINE["engine"] else None
             r = await run_in_threadpool(coach.explain_engine, before, move, infos, threat)
+            await run_in_threadpool(tell, story.engine_story, r, before, move, after, infos, threat)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001
             print("Engine note failed:", repr(e), flush=True)
             return
+        await narrator.polish(r)          # AI wording when a free key is set (a few seconds at most)
         await store_coach(lv, ply, prefix, r)
     t = asyncio.create_task(go())
     lv.tasks.add(t)
@@ -509,11 +521,13 @@ def start_review(lv: Live, before: chess.Board, move: chess.Move):
                 if not ia:
                     ia = {"score": chess.engine.PovScore(chess.engine.Cp(0), chess.WHITE), "pv": []}
             r = await run_in_threadpool(coach.review_move, before, move, ib, ia)
+            await run_in_threadpool(tell, story.review_story, r, before, move, after, ib, ia)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001
             print("Coach failed:", repr(e), flush=True)
             return
+        await narrator.polish(r)          # AI wording when a free key is set (a few seconds at most)
         await store_coach(lv, ply, prefix, r)
     t = asyncio.create_task(go())
     lv.tasks.add(t)
@@ -737,6 +751,8 @@ async def handle(lv: Live, ws: WebSocket, u, msg):
         if not infos:
             return await say("The engine isn't available right now")
         r = await run_in_threadpool(coach.suggest, b, infos)
+        await run_in_threadpool(tell, story.suggest_story, r, b, infos)
+        await narrator.polish(r)
         await ws.send_json({"t": "suggest", "data": r})
         return
     async with lv.lock:

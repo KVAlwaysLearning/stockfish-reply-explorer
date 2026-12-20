@@ -25,7 +25,7 @@
 | `COACH_SECS` | Engine time per coach review (default 0.5). |
 | `HASH_MB`, `THREADS` | Engine memory and CPU threads. |
 
-Files: `app.py` (server, engine, lab), `play.py` (accounts, games, chat, media, stats, admin), `coach.py` (move reviews),
+Files: `app.py` (server, engine, lab), `play.py` (accounts, games, chat, media, stats, admin), `coach.py` (move reviews), `story.py` (story-style notes with piece names and move arrows), `narrator.py` (optional free AI rewording: set `GROQ_API_KEY` or `GEMINI_API_KEY` on Render),
 `openings.tsv` (opening names, Lichess chess-openings, CC0), `db.py` (database),
 `static/play.html` (player site), `static/index.html` (lab), `static/pieces.js` (piece images).
 

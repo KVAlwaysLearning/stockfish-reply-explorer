@@ -202,7 +202,7 @@ async def analyse(request: Request, fen: str = Query(...), depth: int = 16, line
 @app.get("/api/health")
 async def health():
     return {"ok": engine is not None and not db_error, "engine": engine_name, "error": engine_error,
-            "database": db.KIND, "db_error": db_error,
+            "database": db.KIND, "db_error": db_error, "ai_narration": play.narrator.status(),
             "threads": THREADS, "cpu": cpu_limit(), "memory_mb": MEM_MB, "hash_mb": HASH_MB}
 
 
