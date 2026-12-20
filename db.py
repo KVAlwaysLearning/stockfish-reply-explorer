@@ -43,6 +43,7 @@ COLUMNS = [
     ("users", "display_name", "TEXT"), ("users", "bio", "TEXT"), ("users", "country", "TEXT"),
     ("users", "fav_opening", "TEXT"), ("users", "fav_player", "TEXT"), ("users", "avatar_id", "TEXT"),
     ("games", "coach", "TEXT"),
+    ("games", "start_fen", "TEXT"), ("games", "edited", "INTEGER"),
 ]
 
 if PG:

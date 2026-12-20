@@ -40,8 +40,15 @@ def load_openings(path=None):
     print(f"Opening names loaded: {len(OPENINGS)}", flush=True)
 
 
+def from_start(board: chess.Board):
+    root = board.root()
+    return root.board_fen() == chess.STARTING_BOARD_FEN and root.turn == chess.WHITE
+
+
 def opening_of(board: chess.Board):
     """Deepest named opening along the game so far."""
+    if not from_start(board):
+        return None
     b, found = chess.Board(), None
     if b.epd() in OPENINGS:
         found = OPENINGS[b.epd()]
@@ -113,6 +120,8 @@ TRAP_SETUP = {
 
 def trap_note(board_before: chess.Board, move: chess.Move):
     """Return a note if this move completes a famous trap, as the victim or as the trapper."""
+    if not from_start(board_before):
+        return None
     b, sans = chess.Board(), []
     for m in board_before.move_stack + [move]:
         sans.append(b.san(m))
@@ -345,28 +354,389 @@ def join_bits(bits):
     return bits[0] if len(bits) == 1 else ", ".join(bits[:-1]) + " and " + bits[-1]
 
 
-def describe_move(board: chess.Board, move: chess.Move):
-    """What a (good) move does, in plain words."""
+def describe_move(board: chess.Board, move: chess.Move, own="your", opp="their"):
+    """What a move does, as short verb phrases ("develops your knight", "attacks their queen on d8")."""
     me = board.turn
     p = board.piece_at(move.from_square)
+    if not p:
+        return []
+    after = board.copy(stack=False)
+    after.push(move)
+    to = move.to_square
     bits = []
+    t = tactic_of(board, move, own)
     if board.is_castling(move):
-        bits.append("castles: the king is safe and the rooks are connected")
-    elif p.piece_type in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(move.from_square) in (0, 7):
-        bits.append(f"develops your {PNAME[p.piece_type]}")
-    elif p.piece_type == chess.PAWN and chess.square_name(move.to_square) in ("e4", "d4", "e5", "d5", "c4", "c5"):
-        bits.append("claims the centre")
-    t = tactic_of(board, move)
+        bits.append("castles: the king gets safe and the rooks connect")
+    elif p.piece_type in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(move.from_square) == (0 if me == chess.WHITE else 7):
+        central = 2 <= chess.square_file(to) <= 5
+        bits.append(f"develops {own} {PNAME[p.piece_type]}" + (" towards the centre" if central else ""))
+    elif p.piece_type == chess.PAWN and chess.square_name(to) in ("e4", "d4", "e5", "d5", "c4", "c5", "f4", "f5"):
+        bits.append("fights for the centre")
+    if board.is_capture(move) and (not t or t[0] != "capture"):
+        cap = board.piece_at(to) or chess.Piece(chess.PAWN, not me)
+        if not after.attackers(not me, to):
+            bits.append(f"takes the {PNAME[cap.piece_type]} on {chess.square_name(to)} for free")
+        elif VAL[cap.piece_type] >= VAL[p.piece_type]:
+            bits.append(f"trades on {chess.square_name(to)}")
+        else:
+            bits.append(f"captures on {chess.square_name(to)}")
     if t:
         bits.append(t[1])
+    # escaped / defended
+    before_h = {x[0] for x in en_prise(board, me)}
+    after_h = {x[0] for x in en_prise(after, me)}
+    if move.from_square in before_h and to not in after_h:
+        bits.append(f"moves {own} {PNAME[p.piece_type]} out of danger")
+    saved = [sq for sq in before_h - {move.from_square} if sq not in after_h and after.piece_at(sq)]
+    if saved:
+        bits.append(f"defends {own} {piece_at_name(after, saved[0])}")
+    # new attacks by the moved piece
+    if not t:
+        hit = [x for x in after.attacks(to) if after.piece_at(x) and after.piece_at(x).color != me
+               and (after.piece_at(x).piece_type != chess.PAWN or not after.attackers(not me, x))
+               and after.piece_at(x).piece_type != chess.KING and x not in board.attacks(move.from_square)]
+        if hit:
+            bits.append(f"attacks {opp} {piece_at_name(after, max(hit, key=lambda x: VAL[after.piece_at(x).piece_type]))}")
+    # opens lines for long-range pieces
+    if p.piece_type == chess.PAWN:
+        gain = 0
+        for sq, q in after.piece_map().items():
+            if q.color == me and q.piece_type in (chess.BISHOP, chess.QUEEN, chess.ROOK):
+                gain = max(gain, len(after.attacks(sq)) - len(board.attacks(sq)))
+        if gain >= 2:
+            bits.append(f"opens a line for {own} long-range pieces")
+        if is_passed(after, to):
+            bits.append("pushes a passed pawn towards promotion")
+    # clears the way to castle
+    rank = 0 if me == chess.WHITE else 7
+    if p.piece_type in (chess.KNIGHT, chess.BISHOP, chess.QUEEN) and chess.square_rank(move.from_square) == rank:
+        if (after.has_kingside_castling_rights(me) and chess.square_file(move.from_square) in (5, 6) and
+                not any(after.piece_at(chess.square(f, rank)) for f in (5, 6))):
+            bits.append("clears the way to castle kingside")
+        elif (after.has_queenside_castling_rights(me) and chess.square_file(move.from_square) in (1, 2, 3) and
+              not any(after.piece_at(chess.square(f, rank)) for f in (1, 2, 3))):
+            bits.append("clears the way to castle queenside")
+    # pressure on the enemy king
+    ek = after.king(not me)
+    if ek is not None and p.piece_type != chess.KING:
+        zone = [s2 for s2 in chess.SQUARES if chess.square_distance(s2, ek) <= 1]
+        before_z = sum(1 for z in zone if board.attackers(me, z))
+        after_z = sum(1 for z in zone if after.attackers(me, z))
+        if after_z - before_z >= 2:
+            bits.append(f"aims at {opp} king")
+    # battery
+    if p.piece_type in (chess.QUEEN, chess.BISHOP, chess.ROOK):
+        for sq, q in after.piece_map().items():
+            if q.color == me and sq != to and q.piece_type in (chess.QUEEN, chess.BISHOP, chess.ROOK) and \
+                    (p.piece_type == chess.QUEEN or q.piece_type == chess.QUEEN or q.piece_type == p.piece_type):
+                if sq in after.attacks(to) and chess.ray(sq, to):
+                    diag = chess.square_file(sq) != chess.square_file(to) and chess.square_rank(sq) != chess.square_rank(to)
+                    if (diag and {p.piece_type, q.piece_type} <= {chess.QUEEN, chess.BISHOP}) or \
+                            (not diag and {p.piece_type, q.piece_type} <= {chess.QUEEN, chess.ROOK}):
+                        bits.append(f"lines up with {own} {PNAME[q.piece_type]} to form a battery")
+                        break
+    if p.piece_type == chess.ROOK and open_file(after, chess.square_file(to)) and not open_file(board, chess.square_file(move.from_square)):
+        bits.append("takes an open file")
+    out = []
+    for b_ in bits:
+        if b_ not in out:
+            out.append(b_)
+    return out[:4]
+
+
+# --------------------------------------------------------------------------- speech, situation, engine intent, suggestions
+import re as _re
+
+SANTOK = r"(?:O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][1-8](?:=[QRBN])?)[+#]?"
+LINE_RE = _re.compile(rf"\d+\.(?:\.\.)?\s*{SANTOK}(?:\s+(?:\d+\.(?:\.\.)?\s*)?{SANTOK})*")
+BOLD_SAN = _re.compile(rf"\*\*({SANTOK})\*\*")
+TOK_RE = _re.compile(SANTOK)
+SPEAK_PIECE = {"K": "King", "Q": "Queen", "R": "Rook", "B": "Bishop", "N": "Knight"}
+
+
+def san_words(san):
+    if san.startswith("O-O-O"):
+        w = "castles queenside"
+    elif san.startswith("O-O"):
+        w = "castles kingside"
     else:
-        b = board.copy(stack=False)
-        b.push(move)
-        hit = [s for s in b.attacks(move.to_square) if b.piece_at(s) and b.piece_at(s).color != me
-               and b.piece_at(s).piece_type != chess.PAWN]
-        if hit and not bits:
-            bits.append(f"puts pressure on the {piece_at_name(b, hit[0])}")
-    return bits
+        core = san.rstrip("+#")
+        promo = ""
+        if "=" in core:
+            core, pr = core.split("=")
+            promo = f", promotes to {SPEAK_PIECE[pr[0]].lower()}"
+        piece = SPEAK_PIECE.get(core[0], "pawn") if core[0] in SPEAK_PIECE else "pawn"
+        rest = core[1:] if core[0] in SPEAK_PIECE else core
+        dest = rest[-2:]
+        w = f"{piece} takes {dest}" if "x" in rest else f"{piece} to {dest}"
+        w += promo
+    if san.endswith("#"):
+        w += ", checkmate"
+    elif san.endswith("+"):
+        w += ", check"
+    return w
+
+
+def speakable(text):
+    """Text for the voice: moves (in lines or in bold) as words, no move numbers, no bold marks."""
+    t = text.replace("**", "\x00")
+    t = LINE_RE.sub(lambda m: ", ".join(san_words(x) for x in TOK_RE.findall(_re.sub(r"\d+\.(?:\.\.)?", " ", m.group(0)))), t)
+    t = t.replace("\x00", "**")
+    t = BOLD_SAN.sub(lambda m: san_words(m.group(1)), t)
+    t = t.replace("**", "")
+    t = _re.sub(r"\(.*?\)", "", t)
+    t = _re.sub(r"(^|[.!?:]\s+)pawn", lambda m: m.group(1) + "Pawn", t)
+    return _re.sub(r"\s+", " ", t).strip()
+
+
+def cap1(s):
+    return s[:1].upper() + s[1:] if s else s
+
+
+def king_safety(board, color):
+    k = board.king(color)
+    if k is None:
+        return {}
+    home = 0 if color == chess.WHITE else 7
+    castled = chess.square_rank(k) == home and chess.square_file(k) in (0, 1, 2, 6, 7)
+    zone = [s2 for s2 in chess.SQUARES if chess.square_distance(s2, k) <= 1]
+    attackers = {a for z in zone for a in board.attackers(not color, z)
+                 if board.piece_at(a).piece_type not in (chess.KING, chess.PAWN)}
+    shield = 0
+    if castled:
+        f0 = chess.square_file(k)
+        step = 1 if color == chess.WHITE else -1
+        for f in (f0 - 1, f0, f0 + 1):
+            if 0 <= f <= 7:
+                for r in (home + step, home + 2 * step):
+                    q = board.piece_at(chess.square(f, r))
+                    if q and q.piece_type == chess.PAWN and q.color == color:
+                        shield += 1
+                        break
+    return {"castled": castled, "attackers": len(attackers), "shield": shield,
+            "centre": chess.square_file(k) in (3, 4) and chess.square_rank(k) == home}
+
+
+def developed(board, color):
+    rank = 0 if color == chess.WHITE else 7
+    n = 0
+    for sq, p in board.piece_map().items():
+        if p.color == color and p.piece_type in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(sq) != rank:
+            n += 1
+    return n
+
+
+def material_words(board, me):
+    diff = {pt: len(board.pieces(pt, me)) - len(board.pieces(pt, not me)) for pt in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT, chess.PAWN)}
+    bal = balance(board, me)
+    up = [f"{'an extra' if d == 1 else d} {PNAME[pt]}{'s' if d > 1 else ''}" for pt, d in diff.items() if d > 0]
+    down = [f"{'one' if d == -1 else -d} {PNAME[pt]}{'s' if d < -1 else ''} fewer" for pt, d in diff.items() if d < 0]
+    if not up and not down:
+        return "Material is even."
+    if diff[chess.ROOK] == 1 and (diff[chess.BISHOP] == -1 or diff[chess.KNIGHT] == -1) and abs(bal) <= 3:
+        return "You are up the exchange (a rook for a minor piece)."
+    if diff[chess.ROOK] == -1 and (diff[chess.BISHOP] == 1 or diff[chess.KNIGHT] == 1) and abs(bal) <= 3:
+        return "You are down the exchange (a minor piece for a rook)."
+    head = "You are ahead in material" if bal > 0 else "You are behind in material" if bal < 0 else "Material is level in points"
+    parts = ([f"you have {', '.join(up)}"] if up else []) + ([f"{', '.join(down)}"] if down else [])
+    return f"{head}: {'; '.join(parts)} ({'+' if bal > 0 else ''}{bal} points)."
+
+
+def situation(board, me, cp=None, mate=None):
+    """A few sentences on where the learner stands, with advice."""
+    out = []
+    if cp is not None:
+        out.append(cap1(eval_words(cp, mate)) + ".")
+    out.append(material_words(board, me))
+    bal = balance(board, me)
+    if bal >= 3:
+        out.append("With extra material, trade pieces when you can: simple positions are easier to win.")
+    elif bal <= -3:
+        out.append("You're behind, so keep pieces on the board and look for active chances against the king.")
+    moves = board.fullmove_number
+    mine, theirs = developed(board, me), developed(board, not me)
+    ks, eks = king_safety(board, me), king_safety(board, not me)
+    queens = bool(board.pieces(chess.QUEEN, chess.WHITE) or board.pieces(chess.QUEEN, chess.BLACK))
+    if moves <= 15:
+        if mine < theirs:
+            out.append(f"You've developed {mine} minor piece{'s' if mine != 1 else ''}, your opponent {theirs}: bring your knights and bishops out.")
+        elif mine > theirs:
+            out.append("You're ahead in development: use it before your opponent catches up.")
+    if ks and not ks["castled"] and ks["centre"] and moves >= 7 and queens:
+        out.append("Your king is still in the centre. I'd castle soon.")
+    elif ks and ks["castled"] and ks["shield"] < 2 and queens:
+        out.append("The pawns in front of your king are thin: be careful about attacks there.")
+    if ks and ks["attackers"] >= 3:
+        out.append(f"{ks['attackers']} enemy pieces aim at the squares around your king: defend first.")
+    if eks and not eks["castled"] and eks["centre"] and moves >= 8 and queens:
+        out.append("Their king is still in the centre: opening lines towards it could pay off.")
+    danger = en_prise(board, me)
+    if danger:
+        sq, p, a = danger[0]
+        out.append(f"Your {PNAME[p.piece_type]} on {chess.square_name(sq)} is in danger.")
+    chances = en_prise(board, not me)
+    if chances and board.turn == me:
+        sq, p, a = chances[0]
+        out.append(f"Their {PNAME[p.piece_type]} on {chess.square_name(sq)} is loose: see if you can win it.")
+    for sq in board.pieces(chess.PAWN, me):
+        if is_passed(board, sq) and (chess.square_rank(sq) >= 4 if me == chess.WHITE else chess.square_rank(sq) <= 3):
+            out.append(f"Your passed pawn on {chess.square_name(sq)} is a real asset: support it and push it.")
+            break
+    return out[:6]
+
+
+def flipped(board):
+    nb = chess.Board(board.fen())
+    nb.turn = not nb.turn
+    nb.ep_square = None
+    return nb if nb.is_valid() else None
+
+
+def explain_engine(before: chess.Board, move: chess.Move, infos_after, threat_info):
+    """Why Stockfish played its move: what it does, what it threatens (directly and indirectly), its plan."""
+    them = before.turn
+    me = not them
+    after = before.copy()
+    san = after.san(move)
+    after.push(move)
+    num = before.fullmove_number
+    label = f"{num}.{san}" if them == chess.WHITE else f"{num}...{san}"
+    r = {"kind": "engine", "ply": len(before.move_stack) + 1, "san": san, "move": label, "uci": move.uci()}
+    does = describe_move(before, move, own="its", opp="your")
+    r["does"] = does
+    cp = mate = None
+    if infos_after:
+        cp, mate = cp_of(infos_after[0]["score"], me), mate_of(infos_after[0]["score"], me)
+    # direct threat: what it would do if you did nothing
+    threat = None
+    nb = flipped(after) if not after.is_check() else None
+    if after.is_check():
+        threat = "You are in check: answer it first: move the king, block, or capture the checking piece."
+    elif nb is not None and threat_info and threat_info.get("pv"):
+        tm = threat_info["pv"][0]
+        t_mate = mate_of(threat_info["score"], them)
+        gain_end = play_line(nb, threat_info["pv"], 4)
+        gain = balance(gain_end, them) - balance(nb, them)
+        tt = tactic_of(nb, tm, "its")
+        if t_mate is not None and t_mate > 0:
+            threat = f"It threatens **checkmate**: {line_san(nb, threat_info['pv'], 2 * t_mate - 1)}. Stop that first."
+        elif gain >= 1:
+            what = tt[1] if tt else f"winning about {gain} point{'s' if gain != 1 else ''}"
+            threat = f"It threatens **{nb.san(tm)}**: {what}."
+    r["threat"] = threat
+    # indirect threats: other dangerous ideas it has next move
+    indirect = []
+    if nb is not None:
+        main = threat_info["pv"][0] if threat_info and threat_info.get("pv") else None
+        for m in nb.legal_moves:
+            if m == main:
+                continue
+            tt = tactic_of(nb, m, "its")
+            if tt and tt[0] in ("fork", "skewer", "mate", "double") or (tt and tt[0] == "pin" and "king" in tt[1]):
+                piece = PNAME[nb.piece_at(m.from_square).piece_type]
+                txt = tt[1]
+                if txt.startswith("it **pins**"):
+                    txt = "would **pin**" + txt[len("it **pins**"):].replace(": it can't move away", "")
+                elif txt.startswith("it is "):
+                    txt = "would be " + txt[len("it is "):]
+                else:
+                    txt = "would " + txt[3:] if txt.startswith("it ") else txt
+                indirect.append(f"Keep an eye on its {piece}: **{nb.san(m)}** next {txt}.")
+            if len(indirect) >= 2:
+                break
+    r["indirect"] = indirect
+    # its plan: the engine's next moves in the expected line
+    plan = []
+    if infos_after and infos_after[0].get("pv"):
+        pv = infos_after[0]["pv"]
+        b = after.copy(stack=False)
+        for i, m in enumerate(pv[:4]):
+            if m not in b.legal_moves:
+                break
+            if b.turn == them:
+                d = describe_move(b, m, own="its", opp="your")
+                plan.append((b.san(m), d[0] if d else None))
+            b.push(m)
+        r["expected"] = line_san(after, pv, 4)
+    r["plan"] = [{"san": s_, "idea": d_} for s_, d_ in plan[:2]]
+    r["situation"] = situation(after, me, cp, mate)
+    r["eval_text"] = eval_words(cp, mate) if cp is not None else None
+    # advice
+    head = f"Stockfish played **{san}**" + (f": it {join_bits(does)}." if does else ".")
+    if threat:
+        adv = threat + (" " if not threat.endswith(" ") else "") + ("Deal with that before anything else." if "check" not in threat.lower()[:20] and "Stop that" not in threat else "")
+    elif indirect:
+        adv = "No direct threat right now, but " + indirect[0][0].lower() + indirect[0][1:]
+    else:
+        adv = "No direct threat, so you're free to improve your position: develop, castle, or start your own plan."
+    r["summary"] = f"{head} {adv}".strip()
+    plan_txt = ""
+    if r["plan"]:
+        ideas = [p_["idea"] for p_ in r["plan"] if p_["idea"]]
+        if ideas:
+            plan_txt = f" Its plan: {ideas[0][3:] if ideas[0].startswith('it ') else ideas[0]}."
+    r["say"] = speakable(r["summary"] + plan_txt)
+    return r
+
+
+def candidate_cons(board, move, info, best_cp, me):
+    cons = []
+    lost = False
+    p = board.piece_at(move.from_square)
+    after = board.copy(stack=False)
+    after.push(move)
+    cp = cp_of(info["score"], me)
+    if best_cp - cp > 30:
+        cons.append(f"About {round((best_cp - cp) / 100, 1)} pawns weaker than the top choice.")
+    pv = info.get("pv", [])
+    if len(pv) >= 2 and pv[1] in after.legal_moves:
+        tt = tactic_of(after, pv[1], "their")
+        end = play_line(board, pv, 6)
+        lost = balance(end, me) < balance(board, me)
+        if lost:
+            cons.append(f"After **{after.san(pv[1])}** you would end up giving back material.")
+        elif tt and (tt[0] in ("fork", "skewer", "discovered", "double") or
+                     (tt[0] == "pin" and ("king" in tt[1] or "queen on" in tt[1] or "rook" in tt[1] or "knight" in tt[1] or "bishop" in tt[1]) and "pawn on" not in tt[1])):
+            cons.append(f"Watch the reply **{after.san(pv[1])}**: {tt[1]}.")
+    if p.piece_type == chess.KING and not board.is_castling(move) and (board.has_castling_rights(me)):
+        cons.append("Moving the king gives up the right to castle.")
+    if p.piece_type == chess.ROOK and board.has_castling_rights(me) and board.fullmove_number < 15:
+        cons.append("Moving this rook can cost you the right to castle on that side.")
+    if p.piece_type == chess.QUEEN and board.fullmove_number < 8 and not board.is_capture(move):
+        cons.append("It brings the queen out early, where she can be chased.")
+    if p.piece_type == chess.PAWN and chess.square_file(move.from_square) in (5, 6) and king_safety(board, me).get("castled") is False \
+            and board.fullmove_number < 12 and me == board.turn and chess.square_file(board.king(me)) == 4:
+        cons.append("It loosens the pawns near your king.")
+    trade = board.is_capture(move) and not lost if len(pv) >= 2 else board.is_capture(move)
+    for sq, q, a in en_prise(after, me):
+        if sq == move.to_square and not trade:
+            cons.append(f"The {PNAME[q.piece_type]} on {chess.square_name(sq)} can be taken there.")
+            break
+    return cons or ["No real drawback that I can see."]
+
+
+def suggest(board: chess.Board, infos):
+    """Candidate moves with pros and cons, plus the overall situation."""
+    me = board.turn
+    best_cp = cp_of(infos[0]["score"], me)
+    cands = []
+    for i, info in enumerate([x for x in infos if x.get("pv")][:3]):
+        m = info["pv"][0]
+        cp, mate = cp_of(info["score"], me), mate_of(info["score"], me)
+        does = describe_move(board, m)
+        pros = [cap1(d) + "." for d in does] or ["A solid, useful move."]
+        if mate is not None and mate > 0:
+            pros.insert(0, f"Leads to checkmate in {mate}.")
+        cands.append({"san": board.san(m), "uci": m.uci(), "eval_text": eval_words(cp, mate), "pros": pros,
+                      "cons": candidate_cons(board, m, info, best_cp, me), "line": line_san(board, info["pv"], 6),
+                      "rank": i + 1})
+    sit = situation(board, me, best_cp, mate_of(infos[0]["score"], me))
+    names = [c["san"] for c in cands]
+    first = cands[0]
+    summ = (f"Here's how I see it. {sit[0]} I'd look at {', '.join(names[:-1]) + ' or ' + names[-1] if len(names) > 1 else names[0]}. "
+            f"My favourite is **{first['san']}**: {first['pros'][0][0].lower() + first['pros'][0][1:]}")
+    return {"kind": "suggest", "ply": len(board.move_stack), "candidates": cands, "situation": sit,
+            "summary": summ, "say": speakable(summ)}
 
 
 def review_move(board_before: chess.Board, move: chess.Move, infos_before, info_after):
@@ -385,7 +755,7 @@ def review_move(board_before: chess.Board, move: chess.Move, infos_before, info_
     op = opening_of(after)
     if op:
         r["opening"] = {"eco": op[0], "name": op[1]}
-    in_book = after.epd() in OPENINGS
+    in_book = from_start(after) and after.epd() in OPENINGS
 
     if after.is_checkmate():
         r.update(grade="best", symbol="!!", loss=0, eval_after=MATE, eval_text="checkmate: you won the game")
@@ -577,8 +947,44 @@ def review_move(board_before: chess.Board, move: chess.Move, infos_before, info_
 
 
 def finish(r, board_before, move, after):
+    me = board_before.turn
     if r.get("best"):
         r["best"]["why"] = describe_move(board_before, chess.Move.from_uci(r["best"]["uci"]))
+    does = describe_move(board_before, move)
+    r["pros"] = [cap1(d) + "." for d in does]
+    g = r.get("grade")
+    cons = []
+    if g in ("inaccuracy", "mistake", "blunder"):
+        if r["reasons"]:
+            cons.append(r["reasons"][0])
+        cons += [t for t in r["tips"] if not t.startswith("Even stronger") and not t.startswith("Stockfish's first")][:2]
+    elif g == "good" and r.get("best"):
+        cons.append(f"A little less precise than {r['best']['san']}.")
+    r["cons"] = cons
+    r["situation"] = situation(after, me, r.get("eval_after"), None) if r.get("eval_after") is not None else []
+    # the coach's spoken advice
+    first = (does[0] if does else "")
+    best = r.get("best")
+    why = best["why"][0] if best and best.get("why") else None
+    key = r["reasons"][0] if r["reasons"] else ""
+    if g == "best" and "Checkmate" in key:
+        summ = "Checkmate! Brilliant finish, well played."
+    elif g == "best":
+        summ = "Excellent, that's exactly the move I'd play." + (f" It {first}." if first else "")
+    elif g == "excellent":
+        summ = "Very good move." + (f" It {first}." if first else "")
+    elif g == "book":
+        summ = "Good, that's a well-known opening move" + (f" in the {r['opening']['name']}." if r.get("opening") else ".")
+    elif g == "good":
+        summ = "Good move." + (f" It {first}." if first else "") + (f" {best['san']} was slightly more precise, so keep it in mind." if best else "")
+    elif g == "inaccuracy":
+        summ = "Not bad, but there was a better option." + (f" I'd suggest **{best['san']}**" + (f": it {why}." if why else ".") if best else "")
+    elif g == "mistake":
+        summ = "Hmm, that's a mistake, I'm afraid. " + key + (f" I'd recommend **{best['san']}** instead." if best else "")
+    else:
+        summ = "Careful, that's a serious mistake. " + key + (f" **{best['san']}** was the move to play." if best else "")
+    r["summary"] = summ.strip()
+    r["say"] = speakable(r["summary"])
     return r
 
 

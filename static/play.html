@@ -78,10 +78,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .gitem{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel2);text-decoration:none;color:var(--ink)}
 .gitem:hover{background:#43301f}
 /* game */
-.game{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+.game{display:grid;grid-template-columns:auto minmax(300px,390px);gap:22px;align-items:start;justify-content:center}
 @media(max-width:980px){.game{grid-template-columns:1fr}}
-.bcol{width:min(100%,calc(100vh - 210px),760px);margin:0 auto;display:grid;gap:8px}
-@media(max-width:980px){.bcol{width:min(100%,calc(100vh - 150px),640px)}}
+.bcol{width:var(--bw,600px);margin:0 auto;display:grid;gap:8px}
+.sidebars{display:grid;gap:8px}
+.sidebars .pbar{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.zoom{display:inline-flex;gap:4px;align-items:center}
+.zoom .btn{min-width:34px;padding:6px 8px}
 .pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px}
 .pname{display:flex;align-items:center;gap:8px;font-weight:600}
 .pname .dot{width:9px;height:9px;border-radius:50%;background:#6b5644}
@@ -99,8 +102,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .sq .co{position:absolute;font:600 max(9px,1.7cqi)/1 Inter,sans-serif;z-index:1;opacity:.85}
 .sq .co.f{right:3px;bottom:2px}.sq .co.r{left:3px;top:3px}
 .sq.l .co{color:var(--dk)}.sq.d .co{color:var(--lt)}
-.sq .dot{position:absolute;left:50%;top:50%;width:28%;height:28%;transform:translate(-50%,-50%);border-radius:50%;background:#1d130c55;z-index:3}
-.sq .dot.cap{width:86%;height:86%;background:none;box-shadow:inset 0 0 0 max(4px,.8cqi) #1d130c55}
+.sq.tgt::after{content:"";position:absolute;inset:0;background:#7aa7c74d;box-shadow:inset 0 0 0 max(2px,.3cqi) #5f8fb280;pointer-events:none}
+.sq .dot{position:absolute;left:50%;top:50%;width:28%;height:28%;transform:translate(-50%,-50%);border-radius:50%;background:#55555599;z-index:3}
+.sq .dot.cap{width:86%;height:86%;background:none;box-shadow:inset 0 0 0 max(4px,.8cqi) #55555599}
+.toast.bad{border-color:#ff5050;background:#3a1010}
 .sq .dot.chk{background:#ff6a3dcc}
 .sq .dot.chk.cap{background:none;box-shadow:inset 0 0 0 max(4px,.8cqi) #ff6a3dcc}
 .sq .dot.chk::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 max(10px,1.9cqi)/1 Inter,sans-serif}
@@ -142,6 +147,38 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .av img{width:100%;height:100%;object-fit:cover}
 /* coach */
 .coach-card{display:grid;gap:10px;font-size:14.5px}
+.coachp{display:grid;gap:12px;padding:14px}
+.chead{display:flex;gap:12px;align-items:center}
+.chead .who{display:grid;gap:2px;flex:1;white-space:normal}
+.ctools{display:flex;gap:6px}
+.cface{flex:none;border-radius:50%;box-shadow:0 0 0 3px #3a2818}
+.cface .mouth{transform-box:fill-box;transform-origin:center}
+.cface.talk .mouth{animation:talk .16s ease-in-out infinite alternate}
+.cface.talk{box-shadow:0 0 0 3px var(--acc),0 0 18px #ff6a3d88}
+.cface .lids{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.5)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+.say{position:relative;background:#f4eadd;color:#1d130c;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.45}
+.say b{color:#7a2e10}
+.sec{display:grid;gap:4px}
+.sec h4{margin:0;font:600 13.5px/1.3 Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sec ul{margin:0;padding-left:18px;display:grid;gap:3px}
+.cset{display:grid;gap:10px;background:#1d130c;border-radius:10px;padding:10px}
+.cset select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;color:var(--ink);max-width:100%}
+.cand{display:grid;gap:4px;border-left:4px solid var(--c);padding:6px 0 6px 10px}
+.cand .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c);color:#1d130c;font-weight:800;font-size:13px;margin-right:6px}
+/* editor */
+.palette{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.palette button{border:0;background:#1d130c;border-radius:8px;aspect-ratio:1;cursor:pointer;padding:3px}
+.palette button.on{background:var(--acc)}
+.palette img{width:100%;height:100%;display:block}
+#board.editing{box-shadow:0 0 0 6px var(--acc),0 18px 40px #0008}
+/* video */
+.vids{position:relative;background:#000;border-radius:10px;overflow:hidden;margin:0 12px 8px;aspect-ratio:16/10}
+.vids video{width:100%;height:100%;object-fit:cover;display:block;background:#111}
+.vids #lv{position:absolute;right:8px;bottom:8px;width:30%;height:auto;aspect-ratio:4/3;border-radius:8px;border:2px solid #fff;object-fit:cover}
+.vids .vbtn{position:absolute;left:8px;top:8px;display:flex;gap:6px}
+.vids.big{position:fixed;right:16px;bottom:16px;width:min(560px,90vw);z-index:45;margin:0;box-shadow:0 10px 40px #000c}
 .grade{display:inline-flex;align-items:center;gap:8px;font:700 16px/1.2 Archivo,sans-serif}
 .grade .sym{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;border-radius:7px;color:#1d130c;font-size:15px}
 .g-best .sym,.g-excellent .sym{background:#5fc07a}.g-good .sym{background:#9fd3a9}.g-book .sym{background:#c9a97a}
@@ -155,7 +192,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid #6b5644;border-top-color:var(--acc);animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* chat */
-.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(520px,70vh);padding:0;overflow:hidden}
+.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(640px,80vh);padding:0;overflow:hidden}
 .chat-head{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .msgs{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .msg{display:flex;gap:8px;align-items:flex-end;max-width:92%}
@@ -230,9 +267,10 @@ async function api(path, opts = {}) {
   if (!r.ok) { const e = new Error((j && j.detail) || `Error ${r.status}`); e.status = r.status; throw e; }
   return j;
 }
-function toast(msg) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t);
-  setTimeout(() => t.remove(), 2600);
+function toast(msg, bad) {
+  document.querySelectorAll('.toast.bad').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; t.setAttribute('role', 'status'); document.body.append(t);
+  setTimeout(() => t.remove(), bad ? 3600 : 2600);
 }
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 function avatar(u, size = 28) {
@@ -493,7 +531,7 @@ function analyse(ch, me, plies) {     // learn-mode facts about the position, fr
       if (passed) add(i, 'passed');
       if (p.color === me && !own(f - 1) && !own(f + 1)) add(i, 'iso');
       if (p.color === me && sameFile > 1) add(i, 'dbl');
-    } else if (p.color === me && plies < 24 && (p.type === 'n' || p.type === 'b') && atHome(p, i)) add(i, 'sleep');
+    } else if (p.color === me && plies >= 10 && plies < 40 && (p.type === 'n' || p.type === 'b') && atHome(p, i)) add(i, 'sleep');
   });
   const myPins = pins(G, me), theirPins = pins(G, them);
   for (const pn of [...myPins, ...theirPins]) add(pn.sq, 'pin');
@@ -545,6 +583,77 @@ const SIGN = {   // key: [symbol, meaning]
 };
 const SIGN_ORDER = ['check', 'giver', 'hang', 'pin', 'atk', 'target', 'loose', 'passed', 'iso', 'dbl', 'sleep'];
 const SIGNS = (() => { try { return Object.assign({pieces: true, control: false}, JSON.parse(localStorage.getItem('chess.signs'))); } catch (e) { return {pieces: true, control: false}; } })();
+// ---- the coach's voice (the browser's built-in voices) and face
+const COACH = (() => { try { return Object.assign({gender: 'female', voice: '', rate: 1, mute: false}, JSON.parse(localStorage.getItem('chess.coach'))); } catch (e) { return {gender: 'female', voice: '', rate: 1, mute: false}; } })();
+const saveCoach = () => { try { localStorage.setItem('chess.coach', JSON.stringify(COACH)); } catch (e) { /* ignore */ } };
+const FEMALE_V = /female|woman|zira|samantha|victoria|karen|moira|tessa|fiona|veena|heera|neerja|swara|kalpana|aria|jenny|sonia|libby|natasha|susan|hazel|catherine|allison|ava\b|serena|kate|joanna|salli|kendra|kimberly|ivy|emma|amy|olivia|isha|aditi|raveena|lekha|michelle|ana\b|clara|elizabeth|nicole|zoe|google uk english female|google us english/i;
+const MALE_V = /\bmale\b|\bman\b|david|mark|alex|daniel|fred|oliver|rishi|ravi|prabhat|madhur|guy|ryan|george|james|thomas|arthur|aaron|gordon|\blee\b|brian|matthew|joey|justin|russell|eric|christopher|roger|steffan|william|liam|google uk english male/i;
+let talking = false, coachSettingsOpen = false;
+function englishVoices() { return window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en(-|_|$)/i.test(v.lang)) : []; }
+function voiceGender(v) { return FEMALE_V.test(v.name) ? 'female' : MALE_V.test(v.name) ? 'male' : ''; }
+function pickVoice() {
+  const vs = englishVoices();
+  if (COACH.voice) { const v = vs.find(x => x.name === COACH.voice); if (v) return v; }
+  const want = vs.filter(v => voiceGender(v) === COACH.gender);
+  const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/en-IN/i.test(v.lang) ? 2 : /en-GB|en-US/i.test(v.lang) ? 1 : 0) + (/google/i.test(v.name) ? 1 : 0);
+  return (want.length ? want : vs).sort((a, b) => score(b) - score(a))[0] || null;
+}
+function setTalking(on) {
+  talking = on;
+  document.querySelectorAll('.cface').forEach(f => f.classList.toggle('talk', on));
+  const st = document.getElementById('cstatus'); if (st) st.textContent = on ? 'Speaking…' : COACH.mute ? 'Voice off' : 'Here to help';
+}
+function speak(text, force) {
+  try { speakNow(text, force); } catch (e) { console.warn('speech', e); setTalking(false); }
+}
+function speakNow(text, force) {
+  if (!text || !window.speechSynthesis || (COACH.mute && !force)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if (v) u.voice = v;
+  u.rate = COACH.rate;
+  u.pitch = v && voiceGender(v) && voiceGender(v) !== COACH.gender ? (COACH.gender === 'female' ? 1.3 : 0.75) : 1;
+  u.onstart = () => setTalking(true);
+  u.onend = u.onerror = () => { if (!speechSynthesis.speaking) setTalking(false); };
+  speechSynthesis.speak(u);
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (coachSettingsOpen) drawCoachSettings(); };
+function coachFace(gender, size = 58) {
+  const f = gender !== 'male';
+  const skin = f ? '#f1c49f' : '#d9a37a', hair = f ? '#3b2416' : '#24170f', shirt = f ? '#2f7d6d' : '#3c5a99';
+  return `<svg class="cface${talking ? ' talk' : ''}" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Coach (${f ? 'female' : 'male'})">
+    <circle cx="50" cy="50" r="50" fill="${f ? '#ffe3c7' : '#cfe6ff'}"/>
+    ${f ? `<path d="M24 58 Q18 22 50 18 Q82 22 76 58 Q78 80 70 86 L30 86 Q22 80 24 58Z" fill="${hair}"/>` : ''}
+    <path d="M16 100 Q18 80 50 78 Q82 80 84 100Z" fill="${shirt}"/><path d="M42 79 L50 90 L58 79" fill="#fff" opacity=".9"/>
+    <rect x="44" y="68" width="12" height="12" rx="4" fill="${skin}"/>
+    <ellipse cx="29" cy="52" rx="4" ry="6" fill="${skin}"/><ellipse cx="71" cy="52" rx="4" ry="6" fill="${skin}"/>
+    <ellipse cx="50" cy="50" rx="21" ry="24" fill="${skin}"/>
+    ${f ? `<path d="M29 46 Q30 24 50 23 Q70 24 71 46 Q64 32 50 33 Q40 33 34 40Z" fill="${hair}"/><circle cx="29" cy="60" r="2.2" fill="#f6c21c"/><circle cx="71" cy="60" r="2.2" fill="#f6c21c"/>`
+          : `<path d="M28 46 Q27 23 50 22 Q73 23 72 46 Q68 33 58 32 Q50 36 40 32 Q31 34 28 46Z" fill="${hair}"/><path d="M33 58 Q36 75 50 76 Q64 75 67 58 Q62 66 50 66 Q38 66 33 58Z" fill="${hair}" opacity=".85"/>`}
+    <path d="M37 41 Q41 39 45 41" stroke="${hair}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M55 41 Q59 39 63 41" stroke="${hair}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="41" cy="48" rx="3" ry="3.4" fill="#2a1a10"/><ellipse cx="59" cy="48" rx="3" ry="3.4" fill="#2a1a10"/>
+    <circle cx="42" cy="47" r="1" fill="#fff"/><circle cx="60" cy="47" r="1" fill="#fff"/>
+    <g class="lids"><rect x="37" y="44" width="8" height="8" fill="${skin}"/><rect x="55" y="44" width="8" height="8" fill="${skin}"/></g>
+    <path d="M50 50 Q48 56 50 58 Q52 58 53 57" stroke="#b9805a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    ${f ? '<ellipse cx="36" cy="57" rx="4" ry="2.4" fill="#f08a8a" opacity=".35"/><ellipse cx="64" cy="57" rx="4" ry="2.4" fill="#f08a8a" opacity=".35"/>' : ''}
+    <g class="mouth"><ellipse cx="50" cy="64" rx="6" ry="2.6" fill="#8a3324"/></g>
+  </svg>`;
+}
+function drawCoachSettings() {
+  const box = document.getElementById('csetbox'); if (!box) return;
+  const vs = englishVoices();
+  box.innerHTML = `<div class="cset">
+    <div><div class="small muted" style="margin-bottom:4px">Coach</div><div class="seg" id="cgender"><button data-v="female" class="${COACH.gender === 'female' ? 'on' : ''}">👩 Maya (female)</button><button data-v="male" class="${COACH.gender === 'male' ? 'on' : ''}">👨 Arjun (male)</button></div></div>
+    <label class="f">Voice<select id="cvoice"><option value="">Automatic (best ${COACH.gender} voice)</option>${vs.map(v => `<option value="${esc(v.name)}" ${COACH.voice === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${voiceGender(v) ? ' · ' + voiceGender(v) : ''}</option>`).join('')}</select></label>
+    <label class="f">Speed <input type="range" id="crate" min="0.7" max="1.4" step="0.05" value="${COACH.rate}" style="accent-color:var(--acc)"></label>
+    <div class="row"><button class="btn sm" id="ctest">▶ Test the voice</button><span class="small muted">${vs.length ? vs.length + ' English voices on this device' : 'No voices found on this device'}</span></div>
+    <div class="small muted">Voices come from your browser and device. Microsoft Edge and Chrome include natural-sounding AI voices.</div></div>`;
+  box.querySelectorAll('#cgender button').forEach(b => b.onclick = () => { COACH.gender = b.dataset.v; COACH.voice = ''; saveCoach(); route_redraw(); });
+  document.getElementById('cvoice').onchange = e => { COACH.voice = e.target.value; saveCoach(); };
+  document.getElementById('crate').oninput = e => { COACH.rate = Number(e.target.value); saveCoach(); };
+  document.getElementById('ctest').onclick = () => { speechSynthesis.cancel(); speak(`Hi, I'm your coach ${COACH.gender === 'male' ? 'Arjun' : 'Maya'}. I'll explain every move and help you find better ones.`, true); };
+}
+let route_redraw = () => {};
 const PIECE_TIPS = {p: 'Pawns move straight forward one square (two from their starting square) and capture one square diagonally.',
   n: 'Knights move in an L: two squares one way, then one to the side. They can jump over pieces.',
   b: 'Bishops move any distance diagonally and always stay on the same colour.',
@@ -559,15 +668,18 @@ function viewGame(v, gid) {
   let review = null, hint = null, offset = 0, tick = null, pendingPromo = null, lastPly = -1;
   let better = null;                     // {ply, best, played}: arrows for "show the better move"
   let chatMsgs = [], chatReady = false, muted = false;
+  let suggestion = null, asking = false, editing = null, spoken = null;
   v.innerHTML = `<div class="game">
-    <div class="bcol">
+    <div class="bcol" id="bcol">
       <div class="pbar" id="ptop"></div>
       <div id="board" aria-label="Chess board"></div>
       <div class="pbar" id="pbot"></div>
       <div class="review" id="review"></div>
     </div>
     <aside class="side">
+      <div class="sidebars" id="sidebars"></div>
       <div class="status" id="status">Loading…</div>
+      <div id="editbox"></div>
       <div id="banner"></div>
       <div id="coachbox"></div>
       <div id="learnbox"></div>
@@ -577,6 +689,21 @@ function viewGame(v, gid) {
       <div class="small muted" id="info"></div>
     </aside></div>`;
   const boardEl = $('#board');
+  // ---- board size: as large as the screen allows, plus a zoom setting
+  let ZOOM = 1;
+  try { ZOOM = Number(localStorage.getItem('chess.zoom')) || 1; } catch (e) { /* ignore */ }
+  function layout() {
+    const wide = innerWidth > 980, top = ($('#top') && $('#top').offsetHeight) || 0;
+    const bars = [$('#ptop'), $('#pbot'), $('#review')];
+    if (wide) { const sb = $('#sidebars'); bars.forEach(b => sb.append(b)); }
+    else { const bc = $('#bcol'); bc.prepend($('#ptop')); bc.append($('#board')); bc.append($('#pbot')); bc.append($('#review')); }
+    let bw = wide ? Math.min(innerHeight - top - 40, innerWidth - 390 - 22 - 48) : Math.min(innerWidth - 28, innerHeight - top - 140);
+    bw = Math.max(260, Math.round(bw * ZOOM));
+    $('#bcol').style.setProperty('--bw', bw + 'px');
+  }
+  window.addEventListener('resize', layout);
+  layout();
+  route_redraw = () => draw();
 
   function connect() {
     if (closed) return;
@@ -589,6 +716,7 @@ function viewGame(v, gid) {
       else if (m.t === 'chat_history') { chatMsgs = m.msgs; renderChat(true); }
       else if (m.t === 'chat') onChat(m.msg);
       else if (m.t === 'rtc') onRtc(m.data);
+      else if (m.t === 'suggest') { asking = false; if (G && m.data.ply === G.moves.length) { suggestion = m.data; review = null; draw(); speak(m.data.say); } }
     };
     ws.onclose = () => {
       if (closed) return;
@@ -604,9 +732,10 @@ function viewGame(v, gid) {
     offset = g.server_now - Date.now();
     myColor = g.white && g.white.id === ME.id ? 'w' : g.black && g.black.id === ME.id ? 'b' : null;
     if (myColor !== before) flip = myColor === 'b';      // your own pieces at the bottom
-    ch = new Chess();
+    ch = g.start_fen ? new Chess(g.start_fen) : new Chess();
     for (const u of g.moves) ch.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]});
-    if (g.moves.length !== lastPly) { hint = null; sel = null; lastPly = g.moves.length; }
+    if (g.moves.length !== lastPly) { hint = null; sel = null; lastPly = g.moves.length; if (suggestion && suggestion.ply !== g.moves.length) suggestion = null; }
+    coachSpeakNew();
     if (review !== null && g.status === 'active') review = null;
     document.title = (g.status === 'active' && myColor === ch.turn() ? '● Your move · ' : '') + 'Game · Chess';
     draw();
@@ -615,7 +744,7 @@ function viewGame(v, gid) {
   const live = () => G && G.status === 'active' && myColor && review === null;
   function shown() {          // the position on the board (live, or the move being reviewed)
     if (review === null) return ch;
-    const c = new Chess();
+    const c = G.start_fen ? new Chess(G.start_fen) : new Chess();
     for (const u of G.moves.slice(0, review)) c.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]});
     return c;
   }
@@ -623,8 +752,8 @@ function viewGame(v, gid) {
   function draw() {
     if (!G) return;
     const c = shown();
-    const A = learnOn() ? analyse(new Chess(c.fen()), myColor, G.moves.length) : null;
-    drawBoard(c, A); drawPlayers(c); drawStatus(); drawBanner(); drawLearn(A); drawCoach(); drawActions(); drawMoves(); drawReview();
+    const A = learnOn() && !editing ? analyse(new Chess(c.fen()), myColor, G.moves.length) : null;
+    drawBoard(c, A); drawPlayers(c); drawStatus(); drawBanner(); drawEditor(); drawLearn(A); drawCoach(); drawActions(); drawMoves(); drawReview();
     if (!chatReady) setupChat(); else drawCall();
     const showOpening = G.opening && (G.mode === 'engine' || G.status !== 'active');
     $('#info').innerHTML = (showOpening ? `<b style="color:var(--ink)">${esc(G.opening.name)}</b> (${esc(G.opening.eco)})<br>` : '')
@@ -634,6 +763,7 @@ function viewGame(v, gid) {
   }
 
   function drawBoard(c, A) {
+    if (editing) return drawEditBoard();
     const G2 = grid(c);
     const plies = review === null ? G.moves.length : review;
     const last = plies ? G.moves[plies - 1] : null;
@@ -648,6 +778,7 @@ function viewGame(v, gid) {
       const cls = ['sq', (f + r) % 2 ? 'l' : 'd'];
       if (last && (idxSq(i) === last.slice(0, 2) || idxSq(i) === last.slice(2, 4))) cls.push('last');
       if (i === sel) cls.push('sel');
+      if (dots.has(i)) cls.push('tgt');
       if (i === checkSq) cls.push('chk');
       let inner = '';
       if (col === 0) inner += `<span class="co r">${r + 1}</span>`;
@@ -661,7 +792,7 @@ function viewGame(v, gid) {
         inner += `<span class="bdg">${ks.slice(0, 3).map(k => `<i class="b-${k}">${SIGN[k][0]}</i>`).join('')}${ks.length > 3 ? `<i class="more">+${ks.length - 3}</i>` : ''}</span>`;
       }
       if (p) inner += `<img src="${pieceImg(p.color, p.type)}" alt="${p.color === 'w' ? 'white' : 'black'} ${NAME[p.type]}">`;
-      if (A && dots.has(i)) { const d = dots.get(i); inner += `<i class="dot${d.cap ? ' cap' : ''}${d.chk ? ' chk' : ''}"></i>`; }
+      if (dots.has(i)) { const d = dots.get(i); inner += `<i class="dot${d.cap ? ' cap' : ''}${d.chk ? ' chk' : ''}"></i>`; }
       let title = '';
       if (A) {
         const lines = [];
@@ -674,10 +805,24 @@ function viewGame(v, gid) {
     }
     // arrows: hint (gold) and pin lines (purple)
     const xy = i => { const f = i % 8, r = Math.floor(i / 8); return [(flip ? 7 - f : f) + .5, (flip ? r : 7 - r) + .5]; };
-    let svg = '<svg viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f6c21c"/></marker><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5050"/></marker><marker id="ag" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fd57a"/></marker></defs>';
+    let svg = `<svg viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f6c21c"/></marker><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5050"/></marker><marker id="ag" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fd57a"/></marker><marker id="ab" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>${CAND_COL.map((c, n) => `<marker id="ac${n}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
     let under = '<svg class="under" viewBox="0 0 8 8" aria-hidden="true">';
     if (A && SIGNS.pieces) for (const pn of A.pins) { const [x1, y1] = xy(pn.by), [x2, y2] = xy(pn.king); under += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8e4bf0" stroke-width=".06" stroke-dasharray=".16 .1" opacity=".75"/>`; }
     under += '</svg>';
+    for (const [k, dash] of [[plies - 2, true], [plies - 1, false]]) {
+      if (k < 0 || !G.moves[k]) continue;
+      const u = G.moves[k];
+      const [x1, y1] = xy(sqIdx(u.slice(0, 2))), [x2, y2] = xy(sqIdx(u.slice(2, 4)));
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), kk = (L - .3) / L;
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x1 + dx * kk}" y2="${y1 + dy * kk}" stroke="#111" stroke-width=".05" stroke-linecap="round" ${dash ? 'stroke-dasharray=".14 .1" opacity=".55"' : 'opacity=".85"'} marker-end="url(#ab)"/>`;
+    }
+    if (suggestion && review === null && !editing) suggestion.candidates.forEach((c, n) => {
+      const col = CAND_COL[n];
+      const [x1, y1] = xy(sqIdx(c.uci.slice(0, 2))), [x2, y2] = xy(sqIdx(c.uci.slice(2, 4)));
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), kk = (L - .38) / L;
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x1 + dx * kk}" y2="${y1 + dy * kk}" stroke="${col}" stroke-width="${.16 - n * .03}" stroke-linecap="round" marker-end="url(#ac${n})" opacity=".9"/>
+        <circle cx="${x1}" cy="${y1}" r=".17" fill="${col}"/><text x="${x1}" y="${y1 + .07}" font-size=".2" text-anchor="middle" font-weight="800" fill="#1d130c">${n + 1}</text>`;
+    });
     if (better && review === better.ply - 1) {
       for (const [uci, col] of [[better.played, '#ff5050'], [better.best, '#3fd57a']]) {
         const [x1, y1] = xy(sqIdx(uci.slice(0, 2))), [x2, y2] = xy(sqIdx(uci.slice(2, 4)));
@@ -802,13 +947,12 @@ function viewGame(v, gid) {
   }
   function drawLearn(A) {
     const box = $('#learnbox');
-    if (!(G.mode === 'engine' && myColor && G.status === 'active')) { box.innerHTML = ''; return; }
+    if (!(G.mode === 'engine' && myColor && G.status === 'active') || editing) { box.innerHTML = ''; return; }
     const on = !!G.learn;
     let html = `<div class="card" style="display:grid;gap:12px;padding:14px">
       <label class="switch"><input type="checkbox" id="lt" ${on ? 'checked' : ''}><span><b>Learn mode</b><br><span class="small muted">${on ? 'Hints, warnings and take-backs are on.' : 'Switch on for help while you play.'}</span></span></label>`;
     if (on && review === null) {
       const myTurn = ch.turn() === myColor;
-      html += `<div class="row"><button class="btn sm gold" id="lhint" ${myTurn ? '' : 'disabled'}>💡 Hint: best move</button><button class="btn sm" id="ltb" ${G.moves.length ? '' : 'disabled'}>↶ Take back</button></div>`;
       if (hint) html += `<div class="coach"><div class="note gold">Stockfish suggests <b>${esc(hint.san)}</b> (the golden arrow).</div></div>`;
       if (sel !== null) { const p = grid(ch)[sel]; if (p) html += `<div class="coach"><div class="note blue"><b>${NAME[p.type][0].toUpperCase() + NAME[p.type].slice(1)}:</b> ${PIECE_TIPS[p.type]} Dots show where it can go${A && [...A.checks].some(k => k.startsWith(idxSq(sel))) ? '; orange dots with + give check' : ''}.</div></div>`; }
       if (!myTurn) html += '<div class="coach"><div class="note">Stockfish is choosing its move…</div></div>';
@@ -828,12 +972,13 @@ function viewGame(v, gid) {
     box.innerHTML = html + '</div>';
     $('#lt').onchange = e => send({t: 'learn', on: e.target.checked});
     for (const k of ['pieces', 'control']) { const el = $('#sg_' + k); if (el) el.onchange = e => { SIGNS[k] = e.target.checked; try { localStorage.setItem('chess.signs', JSON.stringify(SIGNS)); } catch (err) { /* ignore */ } draw(); }; }
-    if ($('#lhint')) $('#lhint').onclick = () => { send({t: 'hint'}); $('#lhint').disabled = true; $('#lhint').textContent = 'Thinking…'; };
-    if ($('#ltb')) $('#ltb').onclick = () => send({t: 'takeback'});
+
   }
   function drawActions() {
     const a = $('#actions');
-    let html = `<button class="btn sm" id="aflip" title="Turn the board around">⇅ Flip board</button>`;
+    let html = `<button class="btn sm" id="aflip" title="Turn the board around">⇅ Flip board</button>
+      <span class="zoom" aria-label="Board size"><button class="btn sm" id="zout" title="Smaller board">−</button><button class="btn sm" id="zfit" title="Fit the board to the screen">Fit</button><button class="btn sm" id="zin" title="Bigger board">+</button></span>`;
+    if (G.mode === 'engine' && myColor && G.status === 'active' && !editing) html += '<button class="btn sm" id="aedit">✏️ Edit board</button>';
     if (myColor && (G.status === 'active' || G.status === 'waiting')) {
       if (G.status === 'waiting' || G.moves.length < 2) html += `<button class="btn sm" id="aabort">${G.status === 'waiting' ? 'Cancel game' : 'Abort'}</button>`;
       if (G.status === 'active') {
@@ -843,6 +988,9 @@ function viewGame(v, gid) {
     }
     a.innerHTML = html;
     $('#aflip').onclick = () => { flip = !flip; draw(); };
+    const setZoom = z => { ZOOM = Math.max(0.6, Math.min(1.8, Math.round(z * 10) / 10)); try { localStorage.setItem('chess.zoom', ZOOM); } catch (e) { /* ignore */ } layout(); toast(`Board size ${Math.round(ZOOM * 100)}%`); };
+    $('#zin').onclick = () => setZoom(ZOOM + 0.1); $('#zout').onclick = () => setZoom(ZOOM - 0.1); $('#zfit').onclick = () => setZoom(1);
+    if ($('#aedit')) $('#aedit').onclick = startEdit;
     if ($('#aabort')) $('#aabort').onclick = () => send({t: 'abort'});
     if ($('#adraw')) $('#adraw').onclick = () => send({t: 'draw_offer'});
     if ($('#aresign')) $('#aresign').onclick = () => { if (confirm('Resign this game?')) send({t: 'resign'}); };
@@ -850,10 +998,13 @@ function viewGame(v, gid) {
   function drawMoves() {
     const cur = review === null ? G.san.length : review;
     let h = '';
-    for (let i = 0; i < G.san.length; i += 2) {
-      h += `<span class="n">${i / 2 + 1}.</span>`;
-      for (const j of [i, i + 1]) {
-        const rv = G.coach && G.coach[j + 1];
+    const blackFirst = !!(G.start_fen && G.start_fen.split(' ')[1] === 'b');
+    const startNo = G.start_fen ? Number(G.start_fen.split(' ')[5]) || 1 : 1;
+    for (let i = blackFirst ? -1 : 0; i < G.san.length; i += 2) {
+      h += `<span class="n">${startNo + Math.floor((i + (blackFirst ? 1 : 0)) / 2)}.</span>`;
+      if (i < 0) { h += '<span>…</span>'; i = -1; }
+      for (const j of (i < 0 ? [0] : [i, i + 1])) {
+        const rv0 = G.coach && G.coach[j + 1], rv = rv0 && rv0.kind !== 'engine' ? rv0 : null;
         const mark = rv && rv.symbol && rv.grade !== 'book' ? rv.symbol : rv && rv.grade === 'book' ? ' 📖' : '';
         h += j < G.san.length ? `<span class="m${j + 1 === cur ? ' cur' : ''}${rv ? ' mv-' + rv.grade : ''}" data-p="${j + 1}" title="${rv ? rv.grade : ''}">${esc(G.san[j])}${mark}</span>` : '<span></span>';
       }
@@ -899,6 +1050,8 @@ function viewGame(v, gid) {
   }
   function finishMove(uci) {
     ch.move({from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4]});   // show it straight away
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    suggestion = null;
     sel = null; hint = null;
     send({t: 'move', uci});
     const g = Object.assign({}, G, {moves: [...G.moves, uci], san: [...G.san, ch.history().slice(-1)[0]]});
@@ -918,14 +1071,32 @@ function viewGame(v, gid) {
     };
     boardEl.append(box);
   }
+  function whyIllegal(from, to) {
+    const G2 = grid(ch), p = G2[from], them = myColor === 'w' ? 'b' : 'w';
+    const head = 'That move isn\'t allowed: ';
+    if (!p) return head + 'pick one of your pieces first.';
+    if (p.type === 'k') {
+      if (Math.abs((to % 8) - (from % 8)) === 2 && (to >> 3) === (from >> 3)) return head + 'you can\'t castle now (the king or rook has moved, the king is in check, or it would pass through an attacked square).';
+      const tmp = G2.slice(); tmp[to] = p; tmp[from] = null;
+      if (Math.max(Math.abs((to % 8) - (from % 8)), Math.abs((to >> 3) - (from >> 3))) === 1 && attackers(tmp, to, them).length) return head + 'your king would be in check there.';
+    }
+    if (ch.in_check()) return head + 'your king is in check. You must move the king, block the check, or capture the attacker.';
+    if (p.type !== 'k' && pins(G2, myColor).some(x => x.sq === from)) return head + `your ${NAME[p.type]} is pinned: moving it would expose your king.`;
+    return head + `the ${NAME[p.type]} can't move like that. ${PIECE_TIPS[p.type]}`;
+  }
   let drag = null;
   const squareAt = (x, y) => { const el = document.elementFromPoint(x, y); const s = el && el.closest('.sq'); return s && boardEl.contains(s) ? +s.dataset.i : null; };
   boardEl.addEventListener('pointerdown', e => {
     if (pendingPromo) { if (!e.target.closest('.promo')) { pendingPromo = null; draw(); } return; }
-    if (!live() || ch.turn() !== myColor) return;
+    if (editing) { const i = squareAt(e.clientX, e.clientY); if (i !== null) editPlace(i); return; }
+    if (!live()) return;
     const i = squareAt(e.clientX, e.clientY); if (i === null) return;
     const p = grid(ch)[i];
-    if (sel !== null && i !== sel && tryMove(sel, i)) return;
+    if (ch.turn() !== myColor) { if (p && p.color === myColor) toast('Wait: it\'s not your turn yet', true); return; }
+    if (sel !== null && i !== sel) {
+      if (tryMove(sel, i)) return;
+      if (!(p && p.color === myColor)) { toast(whyIllegal(sel, i), true); sel = null; draw(); return; }
+    }
     if (p && p.color === myColor) {
       sel = i; draw();
       const img = document.createElement('img');
@@ -946,7 +1117,11 @@ function viewGame(v, gid) {
   const endDrag = e => {
     if (!drag) return;
     const d = drag; drag = null; d.img.remove();
-    if (d.moved) { const to = squareAt(e.clientX, e.clientY); if (to === null || to === d.from || !tryMove(d.from, to)) draw(); }
+    if (d.moved) {
+      const to = squareAt(e.clientX, e.clientY);
+      if (to === null || to === d.from) { draw(); return; }
+      if (!tryMove(d.from, to)) { const t = grid(ch)[to]; if (!(t && t.color === myColor)) toast(whyIllegal(d.from, to), true); draw(); }
+    }
   };
   boardEl.addEventListener('pointerup', endDrag);
   boardEl.addEventListener('pointercancel', endDrag);
@@ -954,48 +1129,104 @@ function viewGame(v, gid) {
   // ---- coach
   const GRADE_TEXT = {best: 'Best move', excellent: 'Excellent', good: 'Good move', book: 'Book move', inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder'};
   function myPlies() { return Object.keys(G.coach || {}).map(Number).sort((a, b) => a - b); }
+  function plyColor(p) {     // who made the move at ply p (1-based)
+    const first = G.start_fen && G.start_fen.split(' ')[1] === 'b' ? 'b' : 'w';
+    return p % 2 === 1 ? first : (first === 'w' ? 'b' : 'w');
+  }
+  function coachSpeakNew() {
+    if (!G || !myColor || G.mode !== 'engine') return;
+    const keys = Object.keys(G.coach || {}).map(Number).sort((a, b) => a - b);
+    if (spoken === null) { spoken = new Set(keys); return; }       // don't read out old comments on page load
+    for (const k of keys) if (!spoken.has(k)) { spoken.add(k); if (G.status === 'active' || k === G.moves.length) speak(G.coach[k].say); }
+  }
   function drawCoach() {
     const box = $('#coachbox');
     const isLearner = myColor && G.mode === 'engine';
-    const reviewed = myPlies();
-    if (!isLearner || (!G.learn && !reviewed.length)) { box.innerHTML = ''; return; }
-    // which move to talk about: the one being reviewed on the board, else your latest move
-    let ply = review !== null ? review : null;
-    const myLast = G.moves.length && (G.moves.length % 2 === 1) === (myColor === 'w') ? G.moves.length : G.moves.length - 1;
-    if (ply === null) ply = myLast;
-    const r = G.coach && G.coach[ply];
-    let html = '';
-    if (r) html = coachCard(r);
-    else if (review === null && G.learn && G.status === 'active' && ply > 0 && ply === myLast)
-      html = '<div class="pending"><span class="spin"></span>The coach is looking at your move…</div>';
-    else if (review !== null && ply % 2 === (myColor === 'w' ? 0 : 1)) html = '<div class="small muted">That was the computer\'s move. Click one of your moves to see the coach\'s comments.</div>';
-    else if (!reviewed.length) { box.innerHTML = ''; return; }
-    else html = '<div class="small muted">No comment for this move (learn mode was off).</div>';
-    box.innerHTML = `<div class="card" style="padding:14px"><h3 style="margin-bottom:10px">🎓 Coach</h3>${html}</div>`;
-    const sb = $('#showbetter');
-    if (sb) sb.onclick = () => { better = {ply: r.ply, best: r.best.uci, played: r.uci}; review = r.ply - 1; sel = null; draw(); };
-  }
-  function coachCard(r) {
-    const parts = [`<div class="grade g-${r.grade}"><span class="sym">${esc(r.symbol || '✓')}</span>${esc(r.move)} · ${GRADE_TEXT[r.grade] || r.grade}</div>`];
-    if (r.opening && r.grade === 'book') parts.push(`<div class="small muted">Opening: <b>${esc(r.opening.name)}</b> (${esc(r.opening.eco)})</div>`);
-    if (r.reasons.length) parts.push(`<div style="display:grid;gap:6px">${r.reasons.map(x => `<div>${md(x)}</div>`).join('')}</div>`);
-    if (r.best) {
-      const why = r.best.why && r.best.why.length ? ` It ${md(r.best.why.map(w => w.replace(/^it /, '')).join(', '))}.` : '';
-      parts.push(`<div><b>Better was ${esc(r.best.san)}.</b>${why}<div class="line" style="margin-top:6px">${esc(r.best.line)}</div>
-        <div class="small muted" style="margin-top:4px">Where it leads: ${esc(r.best.eval_text)}.</div></div>`);
-      if (r.alts && r.alts.length) parts.push(`<div class="small">Also good: <b>${r.alts.map(esc).join(', ')}</b></div>`);
+    const items = myPlies();
+    if (!isLearner || editing || (!G.learn && !items.length)) { box.innerHTML = ''; return; }
+    const myTurn = G.status === 'active' && ch.turn() === myColor && review === null;
+    let body = '';
+    if (review !== null) {
+      const r = G.coach[review];
+      body = r ? itemCard(r, true) : `<div class="say">${review === 0 ? 'This is the starting position.' : 'I have no comment on this move (learn mode was off).'}</div>`;
+    } else if (suggestion) {
+      body = suggestCard(suggestion);
+    } else {
+      const n = G.moves.length;
+      const last = G.coach[n], prev = G.coach[n - 1];
+      const mineLast = n && plyColor(n) === myColor;
+      if (last) body += itemCard(last, true);
+      else if (n && G.learn && G.status === 'active') body += `<div class="pending"><span class="spin"></span>${mineLast ? 'Let me look at your move…' : 'Let me see what Stockfish is up to…'}</div>`;
+      if (prev && prev.kind !== 'engine' && last) body += `<details class="small"><summary style="cursor:pointer">About your previous move (${esc(prev.move)})</summary><div style="margin-top:8px">${itemCard(prev, false)}</div></details>`;
+      if (!body) body = `<div class="say">${G.learn ? (myTurn ? 'Your move! Ask me for suggestions any time.' : 'Good luck! I\'ll comment on every move.') : 'Learn mode is off.'}</div>`;
     }
-    if (r.refute && r.refute.line && ['inaccuracy', 'mistake', 'blunder'].includes(r.grade))
-      parts.push(`<div><span class="small muted">After your move, the likely continuation:</span><div class="line" style="margin-top:4px">${esc(r.refute.line)}</div>
-        <div class="small muted" style="margin-top:4px">Result: ${esc(r.refute.eval_text)}.</div></div>`);
-    if (r.tips && r.tips.length) parts.push(`<ul>${r.tips.map(t => `<li>${md(t)}</li>`).join('')}</ul>`);
-    if (r.quote) parts.push(`<blockquote>“${esc(r.quote[0])}”<cite>— ${esc(r.quote[1])}</cite></blockquote>`);
-    if (r.patterns && r.patterns.length) parts.push(`<div>${r.patterns.map(p => `<span class="tag">${esc(p)}</span>`).join(' ')}</div>`);
-    if (r.best) parts.push(`<div><button class="btn sm" id="showbetter">Show on the board</button> <span class="small muted">green = better, red = yours</span></div>`);
-    return `<div class="coach-card">${parts.join('')}</div>`;
+    const actions = G.learn && G.status === 'active' && review === null ? `<div class="row">
+        <button class="btn sm pri" id="cask" ${myTurn && !asking ? '' : 'disabled'}>${asking ? 'Thinking…' : '💬 Ask the coach'}</button>
+        <button class="btn sm gold" id="chint" ${myTurn ? '' : 'disabled'}>💡 Best move</button>
+        <button class="btn sm" id="ctb" ${G.moves.length ? '' : 'disabled'}>↶ Take back</button>
+        ${suggestion ? '<button class="btn sm" id="chide">Hide suggestions</button>' : ''}</div>` : '';
+    box.innerHTML = `<section class="card coachp" aria-label="Coach">
+      <div class="chead">${coachFace(COACH.gender, 58)}<div class="who"><b>Coach ${COACH.gender === 'male' ? 'Arjun' : 'Maya'}</b><span class="small muted" id="cstatus">${talking ? 'Speaking…' : COACH.mute ? 'Voice off' : 'Here to help'}</span></div>
+        <div class="ctools"><button class="ibtn" id="cmute" title="${COACH.mute ? 'Turn the coach\'s voice on' : 'Mute the coach'}" aria-label="Coach voice">${COACH.mute ? '🔇' : '🔊'}</button>
+        <button class="ibtn" id="cset" title="Coach settings" aria-label="Coach settings">⚙️</button></div></div>
+      <div id="csetbox" ${coachSettingsOpen ? '' : 'hidden'}></div>
+      ${body}${actions}</section>`;
+    if (coachSettingsOpen) drawCoachSettings();
+    $('#cmute').onclick = () => { COACH.mute = !COACH.mute; saveCoach(); if (COACH.mute && window.speechSynthesis) speechSynthesis.cancel(); setTalking(false); drawCoach(); };
+    $('#cset').onclick = () => { coachSettingsOpen = !coachSettingsOpen; drawCoach(); };
+    const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
+    on('cask', () => { asking = true; send({t: 'suggest'}); drawCoach(); });
+    on('chint', () => { send({t: 'hint'}); });
+    on('ctb', () => { if (window.speechSynthesis) speechSynthesis.cancel(); send({t: 'takeback'}); });
+    on('chide', () => { suggestion = null; draw(); });
+    on('creplay', () => { const r = review !== null ? G.coach[review] : suggestion || G.coach[G.moves.length]; if (r) speak(r.say, true); });
+    const sb = $('#showbetter');
+    if (sb) sb.onclick = () => { const r = G.coach[+sb.dataset.ply]; better = {ply: r.ply, best: r.best.uci, played: r.uci}; review = r.ply - 1; sel = null; draw(); };
+  }
+  const list = (title, arr, cls = '') => arr && arr.length ? `<div class="sec ${cls}"><h4>${title}</h4><ul>${arr.map(x => `<li>${md(x)}</li>`).join('')}</ul></div>` : '';
+  function itemCard(r, full) {
+    const replay = `<button class="btn sm" id="creplay" title="Say it again">🔁 Say it again</button>`;
+    if (r.kind === 'engine') {
+      const plan = r.plan && r.plan.length ? r.plan.map(p => `${p.san}${p.idea ? ' (' + p.idea + ')' : ''}`) : [];
+      return `<div class="coach-card"><div class="grade"><span class="sym" style="background:#c2ae97">🤖</span>Stockfish played ${esc(r.move)}</div>
+        <div class="say">${md(r.summary)}</div>
+        ${full ? list('🎯 What it is trying to do', (r.does || []).map(d => 'It ' + d.replace(/^it /, '') + '.')) : ''}
+        ${r.threat ? `<div class="sec"><h4>⚠️ Its threat</h4><div>${md(r.threat)}</div></div>` : ''}
+        ${full ? list('👀 Watch out for', r.indirect) : ''}
+        ${full && plan.length ? `<div class="sec"><h4>🧭 Its plan</h4><div>Next it wants to play ${plan.map(md).join(', then ')}.</div>${r.expected ? `<div class="line">${esc(r.expected)}</div>` : ''}</div>` : ''}
+        ${full ? list('📍 Where you stand', r.situation) : ''}
+        ${full ? `<div>${replay}</div>` : ''}</div>`;
+    }
+    const best = r.best ? `<div class="sec"><h4>💡 A better idea</h4><div><b>${esc(r.best.san)}</b>${r.best.why && r.best.why.length ? ': it ' + md(r.best.why.map(w => w.replace(/^it /, '')).join(', ')) : ''}.</div>
+        <div class="line">${esc(r.best.line)}</div><div class="small muted">Where it leads: ${esc(r.best.eval_text)}.</div>
+        ${r.alts && r.alts.length ? `<div class="small">Also good: <b>${r.alts.map(esc).join(', ')}</b></div>` : ''}
+        <div><button class="btn sm" id="showbetter" data-ply="${r.ply}">Show on the board</button> <span class="small muted">green = better, red = yours</span></div></div>` : '';
+    const after = r.refute && r.refute.line && ['inaccuracy', 'mistake', 'blunder'].includes(r.grade)
+      ? `<div class="sec"><h4>🔮 What happens after your move</h4><div class="line">${esc(r.refute.line)}</div><div class="small muted">Result: ${esc(r.refute.eval_text)}.</div></div>` : '';
+    return `<div class="coach-card"><div class="grade g-${r.grade}"><span class="sym">${esc(r.symbol || '✓')}</span>${esc(r.move)} · ${GRADE_TEXT[r.grade] || r.grade}</div>
+      <div class="say">${md(r.summary || '')}</div>
+      ${full ? list('✅ What your move does', r.pros) : ''}
+      ${full ? list('⚠️ The downside', r.cons) : ''}
+      ${full && r.reasons && r.reasons.length > 1 ? list('🔎 In detail', r.reasons.slice(1)) : ''}
+      ${full ? best : ''}${full ? after : ''}
+      ${full ? list('📍 Where you stand', r.situation) : ''}
+      ${full ? list('📖 Advice', (r.tips || []).filter(t => !(r.cons || []).includes(t))) : ''}
+      ${full && r.quote ? `<blockquote>“${esc(r.quote[0])}”<cite>— ${esc(r.quote[1])}</cite></blockquote>` : ''}
+      ${full && r.patterns && r.patterns.length ? `<div>${r.patterns.map(p => `<span class="tag">${esc(p)}</span>`).join(' ')}</div>` : ''}
+      ${full && r.opening ? `<div class="small muted">Opening: <b>${esc(r.opening.name)}</b> (${esc(r.opening.eco)})</div>` : ''}
+      ${full ? `<div>${replay}</div>` : ''}</div>`;
+  }
+  const CAND_COL = ['#3fd57a', '#4fb3ff', '#c08bff'];
+  function suggestCard(s) {
+    return `<div class="coach-card"><div class="say">${md(s.summary)}</div>
+      ${s.candidates.map((c, n) => `<div class="cand" style="--c:${CAND_COL[n]}"><div><span class="n">${n + 1}</span><b>${esc(c.san)}</b> <span class="small muted">· ${esc(c.eval_text)}</span></div>
+        ${list('👍 Good about it', c.pros)}${list('👎 Watch out', c.cons)}<div class="line">${esc(c.line)}</div></div>`).join('')}
+      ${list('📍 Where you stand', s.situation)}
+      <div class="small muted">The numbered arrows on the board match these moves.</div>
+      <div><button class="btn sm" id="creplay">🔁 Say it again</button></div></div>`;
   }
   function coachSummary() {
-    const ps = myPlies(); if (!ps.length) return '';
+    const ps = myPlies().filter(p => G.coach[p].kind !== 'engine'); if (!ps.length) return '';
     const n = {}; let loss = 0;
     for (const p of ps) { const r = G.coach[p]; n[r.grade] = (n[r.grade] || 0) + 1; loss += Math.min(r.loss || 0, 1000); }
     const acc = Math.round(100 * Math.exp(-(loss / ps.length) / 180));
@@ -1019,7 +1250,10 @@ function viewGame(v, gid) {
     $('#chatbox').innerHTML = `<section class="card chat" aria-label="Chat">
       <div class="chat-head"><b>💬 Chat</b><span class="call" id="callbar"></span>
         ${readOnly ? '<span class="tag">admin view</span>' : `<label class="small muted" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="mute"> Hide their messages</label>`}</div>
-      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0"><div id="ringbox"></div><div class="msgs" id="msgs" aria-live="polite"></div></div>
+      <div style="display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0"><div id="ringbox"></div>
+        <div class="vids" id="vidbox" hidden><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video>
+          <div class="vbtn"><button class="btn sm" id="vbig" title="Bigger video">⤢</button></div></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div></div>
       ${readOnly ? '<div class="chat-foot small muted">Read only: you are viewing as admin.</div>' : `<div class="chat-foot">
         <div class="quick">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
         <form class="compose" id="chatform" autocomplete="off">
@@ -1033,6 +1267,7 @@ function viewGame(v, gid) {
         <div class="small muted" style="font-size:12px">Messages are saved with the game.</div>
       </div>`}</section>`;
     renderChat(true); drawCall();
+    $('#vbig').onclick = () => $('#vidbox').classList.toggle('big');
     if (readOnly) return;
     $('#mute').onchange = e => { muted = e.target.checked; renderChat(); };
     $('#chatform').onsubmit = e => { e.preventDefault(); const t = $('#chatin').value.trim(); if (t) { send({t: 'chat', kind: 'text', text: t}); $('#chatin').value = ''; } };
@@ -1129,63 +1364,149 @@ function viewGame(v, gid) {
     mr.start();
   }
 
-  // ---- live voice chat (WebRTC: audio goes directly between the two browsers)
-  let pc = null, localStream = null, callState = 'idle', callStart = 0, micOn = true, pendingIce = [];
-  const remoteAudio = new Audio(); remoteAudio.autoplay = true;
+  // ---- board editor (games against the computer)
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  function gridFromFen(fen) {
+    const g = new Array(64).fill(null), rows = fen.split(' ')[0].split('/');
+    rows.forEach((row, ri) => { let f = 0; for (const c of row) { if (/\d/.test(c)) f += +c; else { g[f + (7 - ri) * 8] = (c === c.toUpperCase() ? 'w' : 'b') + c.toLowerCase(); f++; } } });
+    return g;
+  }
+  function fenFromGrid(g, turn) {
+    let rows = [];
+    for (let r = 7; r >= 0; r--) { let s = '', e = 0; for (let f = 0; f < 8; f++) { const p = g[f + r * 8]; if (!p) e++; else { if (e) { s += e; e = 0; } s += p[0] === 'w' ? p[1].toUpperCase() : p[1]; } } if (e) s += e; rows.push(s); }
+    const at = (sq, p) => g[sqIdx(sq)] === p;
+    let cas = (at('e1', 'wk') && at('h1', 'wr') ? 'K' : '') + (at('e1', 'wk') && at('a1', 'wr') ? 'Q' : '') + (at('e8', 'bk') && at('h8', 'br') ? 'k' : '') + (at('e8', 'bk') && at('a8', 'br') ? 'q' : '');
+    return `${rows.join('/')} ${turn} ${cas || '-'} - 0 1`;
+  }
+  function startEdit() {
+    editing = {grid: gridFromFen(ch.fen()), turn: ch.turn(), pick: 'wq'};
+    sel = null; suggestion = null; hint = null; if (window.speechSynthesis) speechSynthesis.cancel(); draw();
+  }
+  function editPlace(i) {
+    const g = editing.grid;
+    if (editing.pick === 'x' || g[i] === editing.pick) g[i] = null; else g[i] = editing.pick;
+    draw();
+  }
+  function drawEditBoard() {
+    boardEl.classList.add('editing');
+    let html = '';
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+      const f = flip ? 7 - col : col, r = flip ? row : 7 - row, i = f + r * 8, p = editing.grid[i];
+      let inner = (col === 0 ? `<span class="co r">${r + 1}</span>` : '') + (row === 7 ? `<span class="co f">${FILES[f]}</span>` : '');
+      if (p) inner += `<img src="${pieceImg(p[0], p[1])}" alt="">`;
+      html += `<div class="sq ${(f + r) % 2 ? 'l' : 'd'}" data-i="${i}">${inner}</div>`;
+    }
+    boardEl.innerHTML = html;
+  }
+  function drawEditor() {
+    const box = $('#editbox');
+    if (!editing) { box.innerHTML = ''; boardEl.classList.remove('editing'); return; }
+    const pieces = ['wk', 'wq', 'wr', 'wb', 'wn', 'wp', 'x', 'bk', 'bq', 'br', 'bb', 'bn', 'bp'];
+    box.innerHTML = `<section class="card" style="display:grid;gap:12px;padding:14px"><h3>✏️ Edit the board</h3>
+      <div class="small muted">Pick a piece, then click squares to place it. Click a piece again (or use the eraser) to remove it.</div>
+      <div class="palette">${pieces.map(p => p === 'x' ? `<button data-p="x" class="${editing.pick === 'x' ? 'on' : ''}" title="Eraser" style="font-size:22px">🧽</button>`
+        : `<button data-p="${p}" class="${editing.pick === p ? 'on' : ''}" title="${p[0] === 'w' ? 'White' : 'Black'} ${NAME[p[1]]}"><img src="${pieceImg(p[0], p[1])}" alt="${p[0] === 'w' ? 'White' : 'Black'} ${NAME[p[1]]}"></button>`).join('')}</div>
+      <div><div class="small muted" style="margin-bottom:4px">Who moves next</div><div class="seg" id="eturn"><button data-v="w" class="${editing.turn === 'w' ? 'on' : ''}">White</button><button data-v="b" class="${editing.turn === 'b' ? 'on' : ''}">Black</button></div></div>
+      <div class="row"><button class="btn sm" id="estart">Starting position</button><button class="btn sm" id="eclear">Empty board</button><button class="btn sm" id="ecur">Undo changes</button></div>
+      <div class="small muted">You keep playing ${myColor === 'w' ? 'White' : 'Black'}. Castling is allowed where king and rook are on their starting squares. The game restarts from this position.</div>
+      <div class="row"><button class="btn pri" id="eplay">Play from this position</button><button class="btn" id="ecancel">Cancel</button></div></section>`;
+    box.querySelectorAll('.palette button').forEach(b => b.onclick = () => { editing.pick = b.dataset.p; drawEditor(); });
+    box.querySelectorAll('#eturn button').forEach(b => b.onclick = () => { editing.turn = b.dataset.v; drawEditor(); });
+    $('#estart').onclick = () => { editing.grid = gridFromFen(START_FEN); draw(); };
+    $('#eclear').onclick = () => { editing.grid = new Array(64).fill(null); draw(); };
+    $('#ecur').onclick = () => { editing.grid = gridFromFen(ch.fen()); editing.turn = ch.turn(); draw(); };
+    $('#ecancel').onclick = () => { editing = null; draw(); };
+    $('#eplay').onclick = () => {
+      const g = editing.grid, wk = g.filter(p => p === 'wk').length, bk = g.filter(p => p === 'bk').length;
+      if (wk !== 1 || bk !== 1) return toast('Each side needs exactly one king');
+      if ([0, 1, 2, 3, 4, 5, 6, 7, 56, 57, 58, 59, 60, 61, 62, 63].some(i => g[i] && g[i][1] === 'p')) return toast('Pawns can\'t stand on the first or last rank');
+      send({t: 'setup', fen: fenFromGrid(g, editing.turn)});
+      editing = null; spoken = null; draw();
+    };
+  }
+
+  // ---- voice and video chat (WebRTC: audio and video go directly between the two browsers)
+  let pc = null, localStream = null, callState = 'idle', callStart = 0, micOn = true, camOn = true, pendingIce = [], callVideo = false, theirVideo = false;
   const rtc = data => send({t: 'rtc', data});
   function drawCall() {
     const bar = $('#callbar'), ring = $('#ringbox'); if (!bar || !myColor) return;
     const other = myColor === 'w' ? G.black : G.white;
-    ring.innerHTML = callState === 'incoming' ? `<div class="ring">📞 <b>${esc(other ? other.name : 'Your opponent')}</b> wants to talk
-      <button class="btn sm pri" id="cacc">Join voice chat</button><button class="btn sm" id="cdec">Not now</button></div>` : '';
-    if (callState === 'idle') bar.innerHTML = `<button class="btn sm" id="cstart" ${other ? '' : 'disabled'}>🎙 Voice chat</button>`;
+    ring.innerHTML = callState === 'incoming' ? `<div class="ring">${theirVideo ? '📹' : '📞'} <b>${esc(other ? other.name : 'Your opponent')}</b> wants a ${theirVideo ? 'video call' : 'voice chat'}
+      ${theirVideo ? '<button class="btn sm pri" id="caccv">Join with video</button><button class="btn sm" id="cacc">Audio only</button>' : '<button class="btn sm pri" id="cacc">Join</button>'}<button class="btn sm" id="cdec">Not now</button></div>` : '';
+    if (callState === 'idle') bar.innerHTML = `<button class="btn sm" id="cstart" ${other ? '' : 'disabled'}>🎙 Voice</button><button class="btn sm" id="cstartv" ${other ? '' : 'disabled'}>📹 Video</button>`;
     else if (callState === 'calling') bar.innerHTML = `<span class="spin"></span> Calling… <button class="btn sm" id="cend">Cancel</button>`;
     else if (callState === 'connecting') bar.innerHTML = `<span class="spin"></span> Connecting… <button class="btn sm" id="cend">Hang up</button>`;
     else if (callState === 'live') bar.innerHTML = `<span class="live"></span><span id="ctime">0:00</span>
-      <button class="btn sm" id="cmic">${micOn ? '🔇 Mute me' : '🎙 Unmute me'}</button><button class="btn sm danger" id="cend">Hang up</button>`;
+      <button class="btn sm" id="cmic" title="Microphone">${micOn ? '🎙' : '🔇'}</button>${localStream && localStream.getVideoTracks().length ? `<button class="btn sm" id="ccam" title="Camera">${camOn ? '📷' : '🚫'}</button>` : ''}<button class="btn sm danger" id="cend">Hang up</button>`;
     else bar.innerHTML = '';
     const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
-    on('cstart', startCall); on('cend', () => endCall(true)); on('cacc', acceptCall);
+    on('cstart', () => startCall(false)); on('cstartv', () => startCall(true)); on('cend', () => endCall(true));
+    on('cacc', () => acceptCall(false)); on('caccv', () => acceptCall(true));
     on('cdec', () => { rtc({type: 'decline'}); callState = 'idle'; drawCall(); });
     on('cmic', () => { micOn = !micOn; localStream && localStream.getAudioTracks().forEach(t => t.enabled = micOn); drawCall(); });
+    on('ccam', () => { camOn = !camOn; localStream && localStream.getVideoTracks().forEach(t => t.enabled = camOn); drawCall(); });
+    drawVideo();
   }
-  const callTick = setInterval(() => { const el = $('#ctime'); if (el && callState === 'live') { const s = Math.floor((Date.now() - callStart) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } }, 1000);
-  async function getMic() {
+  function drawVideo() {
+    const box = $('#vidbox'); if (!box) return;
+    const show = callState !== 'idle' && callState !== 'incoming' && ((pc && pc.getReceivers().some(r => r.track && r.track.kind === 'video' && r.track.readyState === 'live' && !r.track.muted)) || (localStream && localStream.getVideoTracks().length));
+    box.hidden = !show;
+    const lv = $('#lv'); if (lv && localStream && lv.srcObject !== localStream) lv.srcObject = localStream;
+    if (lv) lv.hidden = !(localStream && localStream.getVideoTracks().length);
+  }
+  const callTick = setInterval(() => { const el = $('#ctime'); if (el && callState === 'live') { const s = Math.floor((Date.now() - callStart) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } drawVideo(); }, 1000);
+  async function getMedia(video) {
     if (localStream) return true;
-    try { localStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); return true; }
-    catch (e) { toast('Microphone permission was refused'); return false; }
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}, video: video ? {width: {ideal: 640}, height: {ideal: 400}, facingMode: 'user'} : false});
+      return true;
+    } catch (e) {
+      if (video) { toast('Camera not available: joining with audio only'); return getMedia(false); }
+      toast('Microphone permission was refused'); return false;
+    }
   }
   async function makePc() {
     const cfg = await api('/api/rtc-config');
     pc = new RTCPeerConnection({iceServers: cfg.iceServers});
     localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-    pc.ontrack = e => { remoteAudio.srcObject = e.streams[0]; remoteAudio.play().catch(() => {}); };
+    pc.ontrack = e => {
+      const rv = $('#rv'); if (!rv) return;
+      rv.srcObject = e.streams[0]; rv.play().catch(() => {});
+      e.track.onunmute = drawVideo; e.track.onended = drawVideo; drawVideo();
+    };
     pc.onicecandidate = e => e.candidate && rtc({type: 'ice', cand: e.candidate.toJSON()});
     pc.onconnectionstatechange = () => {
       if (!pc) return;
       if (pc.connectionState === 'connected') { callState = 'live'; callStart = Date.now(); drawCall(); }
-      if (pc.connectionState === 'failed') { toast(cfg.turn ? 'The voice connection failed.' : 'Couldn\'t connect the voice chat: your networks may need a relay (TURN) server. Ask the admin.'); endCall(true); }
+      if (pc.connectionState === 'failed') { toast(cfg.turn ? 'The call connection failed.' : 'Couldn\'t connect the call: your networks may need a relay (TURN) server. Ask the admin.'); endCall(true); }
       if (pc.connectionState === 'disconnected') setTimeout(() => pc && pc.connectionState === 'disconnected' && endCall(false), 6000);
     };
   }
-  async function startCall() { if (!(await getMic())) return; callState = 'calling'; drawCall(); rtc({type: 'ring'}); }
-  async function acceptCall() {
-    if (!(await getMic())) { rtc({type: 'decline'}); callState = 'idle'; drawCall(); return; }
+  async function startCall(video) { if (!(await getMedia(video))) return; callVideo = video; callState = 'calling'; drawCall(); rtc({type: 'ring', video}); }
+  async function acceptCall(video) {
+    if (!(await getMedia(video))) { rtc({type: 'decline'}); callState = 'idle'; drawCall(); return; }
     callState = 'connecting'; drawCall(); await makePc(); rtc({type: 'ready'});
   }
   function endCall(tell) {
     if (tell) rtc({type: 'hangup'});
     if (pc) { pc.close(); pc = null; }
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-    remoteAudio.srcObject = null; callState = 'idle'; micOn = true; pendingIce = []; drawCall();
+    const rv = $('#rv'); if (rv) rv.srcObject = null;
+    const vb = $('#vidbox'); if (vb) vb.classList.remove('big');
+    callState = 'idle'; micOn = true; camOn = true; pendingIce = []; drawCall();
   }
   async function onRtc(d) {
     try {
-      if (d.type === 'ring') { if (callState === 'idle') { callState = 'incoming'; drawCall(); toast('📞 Your opponent wants to voice chat'); } else if (callState === 'calling') { /* both called at once */ callState = 'incoming'; acceptCall(); } }
+      if (d.type === 'ring') {
+        theirVideo = !!d.video;
+        if (callState === 'idle') { callState = 'incoming'; drawCall(); toast(theirVideo ? '📹 Your opponent wants a video call' : '📞 Your opponent wants to voice chat'); }
+        else if (callState === 'calling') { callState = 'incoming'; acceptCall(callVideo); }
+      }
       else if (d.type === 'decline') { if (callState === 'calling') { toast('They can\'t talk right now'); endCall(false); } }
       else if (d.type === 'ready') {
         if (callState !== 'calling') return;
         callState = 'connecting'; drawCall(); await makePc();
+        if (!localStream.getVideoTracks().length) pc.addTransceiver('video', {direction: 'recvonly'});
         const offer = await pc.createOffer(); await pc.setLocalDescription(offer); rtc({type: 'offer', sdp: pc.localDescription.toJSON()});
       }
       else if (d.type === 'offer') {
@@ -1196,11 +1517,11 @@ function viewGame(v, gid) {
       }
       else if (d.type === 'answer') { if (pc) { await pc.setRemoteDescription(d.sdp); for (const c of pendingIce.splice(0)) await pc.addIceCandidate(c); } }
       else if (d.type === 'ice') { if (pc && pc.remoteDescription) await pc.addIceCandidate(d.cand); else pendingIce.push(d.cand); }
-      else if (d.type === 'hangup') { if (callState !== 'idle') toast('Voice chat ended'); endCall(false); }
+      else if (d.type === 'hangup') { if (callState !== 'idle') toast('Call ended'); endCall(false); }
     } catch (e) { console.warn('rtc', e); }
   }
 
-  cleanup = () => { closed = true; clearInterval(tick); clearInterval(awake); clearInterval(callTick); document.removeEventListener('keydown', onKey); if (callState !== 'idle') endCall(true); if (rec) rec.stop(); if (ws) ws.close(); };
+  cleanup = () => { route_redraw = () => {}; window.removeEventListener('resize', layout); if (window.speechSynthesis) speechSynthesis.cancel(); closed = true; clearInterval(tick); clearInterval(awake); clearInterval(callTick); document.removeEventListener('keydown', onKey); if (callState !== 'idle') endCall(true); if (rec) rec.stop(); if (ws) ws.close(); };
   api('/api/games/' + gid).then(setState).catch(e => { $('#status').textContent = e.status === 404 ? 'This game does not exist.' : e.message; closed = true; });
   connect();
 }

@@ -221,7 +221,7 @@ def player(g, color, names):
 
 
 def board_of(g):
-    b = chess.Board()
+    b = chess.Board(g.get("start_fen") or chess.STARTING_FEN)
     for m in (g["moves"] or "").split():
         b.push_uci(m)
     return b
@@ -230,7 +230,7 @@ def board_of(g):
 def view(g, names=None):
     names = names if names is not None else names_for([g["white_id"], g["black_id"]])
     b = board_of(g)
-    sans, tmp = [], chess.Board()
+    sans, tmp = [], chess.Board(g.get("start_fen") or chess.STARTING_FEN)
     for m in b.move_stack:
         sans.append(tmp.san(m))
         tmp.push(m)
@@ -242,12 +242,13 @@ def view(g, names=None):
         "b_inc": g["b_inc"], "w_left": g["w_left"], "b_left": g["b_left"], "turn_at": g["turn_at"],
         "moves": (g["moves"] or "").split(), "san": sans, "fen": b.fen(), "takebacks": g["takebacks"],
         "created": g["created"], "started": g["started"], "ended": g["ended"], "server_now": now_ms(),
-        "coach": json.loads(g.get("coach") or "{}"), "opening": (lambda o: {"eco": o[0], "name": o[1]} if o else None)(coach.opening_of(b)),
+        "coach": json.loads(g.get("coach") or "{}"), "start_fen": g.get("start_fen"), "edited": bool(g.get("edited")), "opening": (lambda o: {"eco": o[0], "name": o[1]} if o else None)(coach.opening_of(b)),
     }
 
 
 SAVE_COLS = ["status", "result", "reason", "white_id", "black_id", "learn", "w_left", "b_left", "turn_at",
-             "moves", "w_rating", "b_rating", "w_delta", "b_delta", "takebacks", "started", "ended", "coach"]
+             "moves", "w_rating", "b_rating", "w_delta", "b_delta", "takebacks", "started", "ended", "coach",
+             "start_fen", "edited"]
 
 
 def save(g):
@@ -282,6 +283,7 @@ class Live:
         self.draw_offer: str | None = None   # "white" / "black"
         self.roles: dict = {}          # websocket -> role
         self.tasks: set = set()        # coach reviews in flight
+        self.cache: dict = {}          # fen -> Stockfish MultiPV analysis (shared by coach, engine notes, suggestions)
 
     def board(self):
         return board_of(self.g)
@@ -315,7 +317,10 @@ def clock_running(g):
 
 
 def side_to_move(g):
-    return "white" if len((g["moves"] or "").split()) % 2 == 0 else "black"
+    first = "black" if (g.get("start_fen") or "").split(" ")[1:2] == ["b"] else "white"
+    if len((g["moves"] or "").split()) % 2 == 0:
+        return first
+    return "black" if first == "white" else "white"
 
 
 async def broadcast(lv: Live, extra=None):
@@ -436,6 +441,56 @@ async def engine_analyse(board: chess.Board, lines: int, secs: float):
         return await eng.analyse(board, chess.engine.Limit(time=secs, depth=22), multipv=lines)
 
 
+async def analysis3(lv: Live, board: chess.Board, secs=None):
+    key = board.fen()
+    if key in lv.cache:
+        return lv.cache[key]
+    infos = await engine_analyse(board, 3, secs or COACH_SECS)
+    if infos:
+        if len(lv.cache) > 40:
+            lv.cache.clear()
+        lv.cache[key] = infos
+    return infos
+
+
+async def store_coach(lv: Live, ply: int, prefix, r):
+    async with lv.lock:
+        if (lv.g["moves"] or "").split()[:ply] != prefix:
+            return False               # taken back or position edited meanwhile
+        c = json.loads(lv.g.get("coach") or "{}")
+        c[str(ply)] = r
+        lv.g["coach"] = json.dumps(c)
+        await run_in_threadpool(save, lv.g)
+    await broadcast(lv)
+    return True
+
+
+def start_engine_note(lv: Live, before: chess.Board, move: chess.Move):
+    """Explain Stockfish's move to the learner: its purpose, threats and plan."""
+    ply = len(before.move_stack) + 1
+    prefix = [m.uci() for m in before.move_stack] + [move.uci()]
+
+    async def go():
+        try:
+            after = before.copy()
+            after.push(move)
+            if after.is_game_over():
+                return
+            infos = await analysis3(lv, after)
+            nb = coach.flipped(after) if not after.is_check() else None
+            threat = (await engine_analyse(nb, 1, COACH_SECS * 0.6))[0] if nb is not None and ENGINE["engine"] else None
+            r = await run_in_threadpool(coach.explain_engine, before, move, infos, threat)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            print("Engine note failed:", repr(e), flush=True)
+            return
+        await store_coach(lv, ply, prefix, r)
+    t = asyncio.create_task(go())
+    lv.tasks.add(t)
+    t.add_done_callback(lv.tasks.discard)
+
+
 def start_review(lv: Live, before: chess.Board, move: chess.Move):
     """Coach a learner's move in the background; the result goes to the page and into the game record."""
     ply = len(before.move_stack) + 1
@@ -447,7 +502,7 @@ def start_review(lv: Live, before: chess.Board, move: chess.Move):
             after.push(move)
             ib = ia = None
             if not after.is_checkmate():
-                ib = await engine_analyse(before, 3, COACH_SECS)
+                ib = await analysis3(lv, before)
                 if not ib:
                     return
                 ia = {} if after.is_game_over() else (await engine_analyse(after, 1, COACH_SECS * 0.7))[0]
@@ -459,14 +514,7 @@ def start_review(lv: Live, before: chess.Board, move: chess.Move):
         except Exception as e:  # noqa: BLE001
             print("Coach failed:", repr(e), flush=True)
             return
-        async with lv.lock:
-            if (lv.g["moves"] or "").split()[:ply] != prefix:
-                return                     # taken back meanwhile
-            c = json.loads(lv.g.get("coach") or "{}")
-            c[str(ply)] = r
-            lv.g["coach"] = json.dumps(c)
-            await run_in_threadpool(save, lv.g)
-        await broadcast(lv)
+        await store_coach(lv, ply, prefix, r)
     t = asyncio.create_task(go())
     lv.tasks.add(t)
     t.add_done_callback(lv.tasks.discard)
@@ -504,6 +552,8 @@ def maybe_engine(lv: Live):
                 return
             await push_move(lv, mv)
         await broadcast(lv)
+        if lv.g["learn"] and lv.g["status"] == "active":
+            start_engine_note(lv, b, mv)
     lv.engine_task = asyncio.create_task(go())
 
 
@@ -545,7 +595,8 @@ async def create_game(request: Request):
          "engine_level": level if mode == "engine" else None, "learn": 1 if (mode == "engine" and body.get("learn")) else 0,
          "timed": timed, "w_ms": w_ms, "b_ms": b_ms, "w_inc": w_inc, "b_inc": b_inc, "w_left": w_ms, "b_left": b_ms,
          "turn_at": now_ms(), "moves": "", "status": "active" if mode == "engine" else "waiting",
-         "created": now_ms(), "started": now_ms() if mode == "engine" else None, "coach": None}
+         "created": now_ms(), "started": now_ms() if mode == "engine" else None, "coach": None,
+         "start_fen": None, "edited": 0}
     cols = list(g)
     await run_in_threadpool(db.x, f"INSERT INTO games ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
                             tuple(g[c] for c in cols))
@@ -678,8 +729,47 @@ async def handle(lv: Live, ws: WebSocket, u, msg):
         if mv:
             await ws.send_json({"t": "hint", "uci": mv.uci(), "san": b.san(mv), "ply": len(b.move_stack)})
         return
+    if t == "suggest":
+        if g["mode"] != "engine" or not g["learn"] or g["status"] != "active" or side_to_move(g) != me_color:
+            return await say("Ask the coach in learn mode, on your turn")
+        b = lv.board()
+        infos = await analysis3(lv, b, COACH_SECS * 1.4)
+        if not infos:
+            return await say("The engine isn't available right now")
+        r = await run_in_threadpool(coach.suggest, b, infos)
+        await ws.send_json({"t": "suggest", "data": r})
+        return
     async with lv.lock:
-        if t == "move":
+        if t == "setup":
+            if g["mode"] != "engine" or g["status"] != "active":
+                return await say("You can edit the board in games against the computer")
+            try:
+                nb = chess.Board(str(msg.get("fen", "")))
+            except ValueError:
+                return await say("That position can't be read")
+            nb.clean_castling_rights()
+            if not nb.is_valid():
+                st = nb.status()
+                S = chess.Status
+                why = ("each side needs exactly one king" if st & (S.MISSING_KING | S.TOO_MANY_KINGS | S.EMPTY_BOARD)
+                       else "pawns can't stand on the first or last rank" if st & S.PAWNS_ON_BACKRANK
+                       else "the side that is not to move can't be in check" if st & S.OPPOSITE_CHECK
+                       else "that check is impossible" if st & S.IMPOSSIBLE_CHECK
+                       else "too many pieces" if st & S.TOO_MUCH_MATERIAL
+                       else "the position is not legal")
+                return await say(f"Can't use that position: {why}")
+            if nb.is_game_over():
+                return await say("That position is already finished (checkmate or stalemate)")
+            if lv.engine_task and not lv.engine_task.done():
+                lv.engine_task.cancel()
+            for tk in list(lv.tasks):
+                tk.cancel()
+            g.update(start_fen=nb.fen(), moves="", coach=None, edited=1, w_left=g["w_ms"], b_left=g["b_ms"], turn_at=now_ms())
+            lv.draw_offer = None
+            lv.cache.clear()
+            await run_in_threadpool(save, g)
+            arm_timer(lv)
+        elif t == "move":
             if g["status"] != "active":
                 return await say("The game is not running")
             if side_to_move(g) != me_color:
@@ -768,7 +858,8 @@ def history_rows(uid, limit=50, offset=0):
         out.append({"id": g["id"], "mode": g["mode"], "color": color, "opponent": opp["name"] if opp else "(waiting)",
                     "outcome": result_for(g, uid), "result": g["result"], "reason": g["reason"], "tc": tc_text(g),
                     "plies": len((g["moves"] or "").split()), "learn": bool(g["learn"]), "level": g["engine_level"],
-                    "delta": g[f"{color[0]}_delta"], "created": g["created"], "ended": g["ended"], "status": g["status"]})
+                    "delta": g[f"{color[0]}_delta"], "created": g["created"], "ended": g["ended"], "status": g["status"],
+                    "edited": bool(g.get("edited"))})
     return out
 
 

@@ -5,9 +5,11 @@
   pinned pieces, checks you can give, a best-move hint and take-backs, and a **coach** that grades every move
   (book / best / good / inaccuracy / mistake / blunder), explains what went wrong, shows the better move with its likely
   continuation and result, names tactics, mating patterns, famous traps and the opening (Lichess openings list, CC0),
-  and adds principles and short sayings from chess literature
+  and adds principles and short sayings from chess literature. The coach (female or male avatar) speaks its advice with
+  the browser's voices, explains Stockfish's moves (purpose, threats, plan), gives pros/cons of your move and your
+  situation, and suggests candidate moves on request. The board can be edited in games against the computer.
 - against a friend: create a game, send the link, they log in or sign up and join. No hints in these games.
-  Chat beside the board: text, emojis and quick reactions, pictures, voice messages and live voice chat (WebRTC).
+  Chat beside the board: text, emojis and quick reactions, pictures, voice messages and live voice or video calls (WebRTC).
 - with a clock (minutes + seconds per move, set separately for White and Black) or without one
 - profiles with a picture, display name, about, country, favourite opening and player, password change, statistics, a rating for games between people, and full game history with replay and PGN download
 
