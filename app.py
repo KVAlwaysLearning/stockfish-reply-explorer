@@ -108,6 +108,8 @@ async def start_engine():
         engine, engine_error = None, f"Stockfish failed to start ({STOCKFISH}): {e}"
     print(engine_error or f"Started {engine_name} ({STOCKFISH}); threads={THREADS} hash={HASH_MB}MB mem={MEM_MB}MB",
           flush=True)
+    if not db_error:
+        play.IDLE_TASK = asyncio.create_task(play.idle_loop())   # closes games nobody has touched for days
 
 
 @app.on_event("shutdown")
@@ -208,6 +210,12 @@ async def health():
 
 def page():
     return FileResponse(os.path.join(HERE, "static", "play.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/voices")
+async def voices_page():
+    """Test page: listen to the free Piper voices and time them on this device (not linked from the games)."""
+    return FileResponse(os.path.join(HERE, "static", "voices.html"), headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/lab")

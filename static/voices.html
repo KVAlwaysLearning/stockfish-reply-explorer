@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach voice test</title>
+<script type="importmap">
+{"imports": {"onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js"}}
+</script>
+<style>
+:root{--bg:#1b130d;--card:#261a12;--ink:#f4eadd;--mut:#b9a58f;--acc:#ff6a3d;--ok:#3fd57a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:30px;line-height:1.1;margin:8px 0 6px}
+h2{font-size:19px;margin:26px 0 8px}
+p{margin:6px 0}.mut{color:var(--mut);font-size:14px}
+textarea{width:100%;min-height:96px;font:16px/1.45 inherit;background:#120c08;color:var(--ink);border:1px solid #4a3626;border-radius:10px;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;min-height:40px;background:#3a2818;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);color:#1b130d}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.list{display:grid;gap:8px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px}
+.v b{font-size:16px}.v .tag{font-size:12px;color:var(--mut)}
+.v .st{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.v .st.ok{color:var(--ok)}.v .st.bad{color:#ff7a7a}
+.v.on{outline:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Coach voice test</h1>
+<p>Listen to the free <b>Piper</b> voices and see how fast each one speaks on this device. The current natural voice (<b>Kokoro</b>) is at the bottom for comparison.</p>
+<p class="mut">Each Piper voice is a separate download of about 63 MB (the "high" ones about 115 MB), saved in this browser after the first time. Press a voice once to download it and hear it, then press <b>Play again</b> to see its real speed now that it's ready. This page is only for testing; the games are unchanged.</p>
+
+<h2>Text to read</h2>
+<textarea id="txt">Careful there, that's a mistake. You play your queen's knight to e5, which attacks your opponent's king's bishop pawn. The trouble is the reply: their queen's pawn takes on e5, and you would be about three points down. Instead, picture your king's bishop sliding to c4, aiming straight at f7.</textarea>
+<div class="row" style="margin-top:6px"><button id="short">Short line</button><button id="long">Coach story</button><button id="flush">Delete all downloaded voices (Piper and Kokoro)</button><span class="mut" id="store"></span></div>
+
+<h2>Piper voices</h2>
+<div class="list" id="piper"></div>
+
+<h2>Current natural voice (Kokoro)</h2>
+<div class="list" id="kokoro"></div>
+<p class="mut">Samples of every Piper voice, recorded in advance, are also on the Piper project page: <a href="https://rhasspy.github.io/piper-samples/" style="color:var(--acc)">rhasspy.github.io/piper-samples</a> (only for comparing how they sound; the speed test needs this page).</p>
+</main>
+
+<script type="module">
+{
+const PIPER = [
+  ['en_US-hfc_female-medium', 'HFC female', 'female', 'American'],
+  ['en_US-amy-medium', 'Amy', 'female', 'American'],
+  ['en_US-kristin-medium', 'Kristin', 'female', 'American'],
+  ['en_US-lessac-medium', 'Lessac', 'female', 'American'],
+  ['en_US-lessac-high', 'Lessac (high quality)', 'female', 'American'],
+  ['en_US-ljspeech-high', 'LJ Speech (high quality)', 'female', 'American'],
+  ['en_GB-alba-medium', 'Alba', 'female', 'British (Scottish)'],
+  ['en_GB-cori-medium', 'Cori', 'female', 'British'],
+  ['en_GB-jenny_dioco-medium', 'Jenny', 'female', 'British'],
+  ['en_GB-southern_english_female-low', 'Southern English', 'female', 'British'],
+  ['en_US-hfc_male-medium', 'HFC male', 'male', 'American'],
+  ['en_US-ryan-medium', 'Ryan', 'male', 'American'],
+  ['en_US-ryan-high', 'Ryan (high quality)', 'male', 'American'],
+  ['en_US-joe-medium', 'Joe', 'male', 'American'],
+  ['en_US-john-medium', 'John', 'male', 'American'],
+  ['en_US-norman-medium', 'Norman', 'male', 'American'],
+  ['en_US-bryce-medium', 'Bryce', 'male', 'American'],
+  ['en_US-kusal-medium', 'Kusal', 'male', 'American'],
+  ['en_GB-alan-medium', 'Alan', 'male', 'British'],
+  ['en_GB-northern_english_male-medium', 'Northern English', 'male', 'British'],
+];
+const KOKORO = [['af_heart', 'Heart', 'female', 'American'], ['bf_emma', 'Emma', 'female', 'British'], ['am_michael', 'Michael', 'male', 'American'], ['bm_george', 'George', 'male', 'British']];
+const SHORT = 'Lovely! That is exactly the move I was hoping you would find.';
+const LONG = document.getElementById('txt').value;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+let piper = null, kokoro = null, busy = false, audio = null, actx = null, lastVoice = null;
+const done = new Set();
+
+function card(list, kind) {
+  return list.map(([id, name, g, acc]) => `<div class="v" id="v-${kind}-${id}"><div><b>${esc(name)}</b> <span class="tag">${g} · ${esc(acc)}${kind === 'k' ? ' · one 90 MB download for all Kokoro voices' : ''}</span></div>
+    <button class="go" data-k="${kind}" data-id="${id}">▶ Play</button><div class="st" id="s-${kind}-${id}">Not downloaded yet</div></div>`).join('');
+}
+$('piper').innerHTML = card(PIPER, 'p');
+$('kokoro').innerHTML = card(KOKORO, 'k');
+const st = (k, id, t, cls) => { const e = $(`s-${k}-${id}`); e.textContent = t; e.className = 'st' + (cls ? ' ' + cls : ''); };
+const mb = b => (b / 1e6).toFixed(0) + ' MB';
+const sec = ms => (ms / 1000).toFixed(1) + ' s';
+
+async function loadPiper() {
+  if (!piper) piper = await import('/static/piper/piper-tts-web.js');
+  return piper;
+}
+async function showStored() {
+  try { const p = await loadPiper(); const s = await p.stored(); s.forEach(id => { done.add(id); if ($(`s-p-${id}`) && $(`s-p-${id}`).textContent.startsWith('Not')) st('p', id, 'Downloaded. Press Play.'); }); $('store').textContent = s.length ? `${s.length} voice${s.length > 1 ? 's' : ''} saved in this browser` : ''; }
+  catch (e) { $('store').textContent = 'Could not load the Piper library: ' + (e.message || e); }
+}
+
+function stopAudio() { try { if (audio) audio.pause(); } catch (e) { /* ignore */ } }
+function report(k, id, genMs, durS, first) {
+  const x = durS / (genMs / 1000);
+  st(k, id, `${first ? 'First run (includes loading the voice into memory): ' : ''}made ${durS.toFixed(1)} s of speech in ${sec(genMs)}, ${x >= 1 ? x.toFixed(1) + '× faster than speaking it' : (1 / x).toFixed(1) + '× slower than speaking it'}. ${first ? 'Press Play again for the real speed.' : ''}`, x >= 1 ? 'ok' : 'bad');
+}
+
+async function playPiper(id, btn) {
+  const p = await loadPiper();
+  const text = $('txt').value.trim(); if (!text) return;
+  if (!done.has(id)) {
+    st('p', id, 'Downloading…');
+    await p.download(id, pr => { if (pr && pr.total) st('p', id, `Downloading ${mb(pr.loaded)} of ${mb(pr.total)}…`); });
+    done.add(id); await showStored();
+  }
+  const first = !btn.dataset.warm;
+  st('p', id, 'Making the speech…');
+  if (lastVoice !== id) { p.TtsSession._instance = null; lastVoice = id; }   // load this voice, not the previous one
+  const t0 = performance.now();
+  const wav = await p.predict({text, voiceId: id});
+  const genMs = performance.now() - t0;
+  btn.dataset.warm = 1; btn.textContent = '▶ Play again';
+  stopAudio();
+  audio = new Audio(URL.createObjectURL(wav));
+  await new Promise(r => { audio.onloadedmetadata = r; audio.onerror = r; });
+  report('p', id, genMs, audio.duration || 0, first);
+  await audio.play();
+}
+
+async function playKokoro(id, btn) {
+  const text = $('txt').value.trim(); if (!text) return;
+  if (!kokoro) {
+    st('k', id, 'Downloading the Kokoro model (about 90 MB, saved after the first time)…');
+    const mod = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
+    const files = {};
+    kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {dtype: 'q8', device: 'wasm',
+      progress_callback: pr => { if (pr && pr.status === 'progress' && pr.total) { files[pr.file] = [pr.loaded, pr.total]; const t = Object.values(files).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]); st('k', id, `Downloading ${mb(t[0])} of ${mb(t[1])}…`); } }});
+  }
+  const first = !btn.dataset.warm;
+  st('k', id, 'Making the speech…');
+  const t0 = performance.now();
+  const out = await kokoro.generate(text, {voice: id});
+  const genMs = performance.now() - t0;
+  btn.dataset.warm = 1; btn.textContent = '▶ Play again';
+  stopAudio();
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  const buf = actx.createBuffer(1, out.audio.length, out.sampling_rate); buf.copyToChannel(out.audio, 0);
+  const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+  report('k', id, genMs, out.audio.length / out.sampling_rate, first);
+  src.start(); audio = {pause: () => src.stop()};
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-id]'); if (!b || busy) return;
+  busy = true; document.querySelectorAll('button[data-id]').forEach(x => x.disabled = true);
+  document.querySelectorAll('.v.on').forEach(x => x.classList.remove('on')); b.closest('.v').classList.add('on');
+  try { if (b.dataset.k === 'p') await playPiper(b.dataset.id, b); else await playKokoro(b.dataset.id, b); }
+  catch (err) { console.warn(err); st(b.dataset.k, b.dataset.id, 'Did not work here: ' + (err && err.message || err), 'bad'); }
+  busy = false; document.querySelectorAll('button[data-id]').forEach(x => x.disabled = false);
+});
+$('short').onclick = () => { $('txt').value = SHORT; };
+$('long').onclick = () => { $('txt').value = LONG; };
+$('flush').onclick = async () => { try { stopAudio(); kokoro = null; for (const n of ['transformers-cache', 'kokoro-voices']) { try { await caches.delete(n); } catch (e) { /* ignore */ } } document.querySelectorAll('[id^="s-k-"]').forEach(x => { x.textContent = 'Not downloaded yet'; x.className = 'st'; }); document.querySelectorAll('button[data-k=k]').forEach(x => { delete x.dataset.warm; x.textContent = '▶ Play'; }); const p = await loadPiper(); await p.flush(); done.clear(); document.querySelectorAll('[id^="s-p-"]').forEach(x => { x.textContent = 'Not downloaded yet'; x.className = 'st'; }); document.querySelectorAll('button[data-k=p]').forEach(x => { delete x.dataset.warm; x.textContent = '▶ Play'; }); showStored(); } catch (e) { $('store').textContent = 'Could not delete: ' + (e.message || e); } };
+showStored();
+}
+</script>
+</body>
+</html>

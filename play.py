@@ -286,6 +286,8 @@ class Live:
         self.roles: dict = {}          # websocket -> role
         self.tasks: set = set()        # coach reviews in flight
         self.cache: dict = {}          # fen -> Stockfish MultiPV analysis (shared by coach, engine notes, suggestions)
+        self.away: dict = {}           # colour -> time (ms) when that player's 1-minute disconnect timer ends
+        self.away_tasks: dict = {}     # colour -> task that ends the game when the timer runs out
 
     def board(self):
         return board_of(self.g)
@@ -330,6 +332,7 @@ async def broadcast(lv: Live, extra=None):
     state = view(lv.g, names)
     state["draw_offer"] = lv.draw_offer
     state["online"] = sorted({c for c in (lv.color_of(u) for u in lv.socks.values()) if c})
+    state["away"] = dict(lv.away)
     msg = {"t": "state", "game": state}
     if extra:
         msg.update(extra)
@@ -342,17 +345,82 @@ async def broadcast(lv: Live, extra=None):
 
 async def finish(lv: Live, result, reason):
     g = lv.g
-    if g["status"] != "active" and reason != "aborted":
+    if g["status"] != "active" and reason not in ("aborted", "closed"):
         return
-    g.update(status="aborted" if reason == "aborted" else "finished", result=result, reason=reason, ended=now_ms())
+    g.update(status="aborted" if reason in ("aborted", "closed") else "finished", result=result, reason=reason, ended=now_ms())
     lv.draw_offer = None
     if lv.timer and lv.timer is not asyncio.current_task():
         lv.timer.cancel()
     if lv.engine_task and lv.engine_task is not asyncio.current_task():
         lv.engine_task.cancel()
+    for c, task in list(lv.away_tasks.items()):
+        if task is not asyncio.current_task():
+            task.cancel()
+    lv.away_tasks.clear()
+    lv.away.clear()
     await run_in_threadpool(apply_ratings, g)
     await run_in_threadpool(save, g)
     await broadcast(lv)
+
+
+AWAY_MS = int(float(os.environ.get("DISCONNECT_SECONDS", "60")) * 1000)
+
+
+def both_moved(g):
+    """Both players have made their first move (from then on an abort counts as a loss)."""
+    return len((g["moves"] or "").split()) >= 2
+
+
+async def close_game(lv: Live, color, why="aborted"):
+    """A player closes or aborts the game (caller holds lv.lock).
+    Engine games: closed at any time, never counted in statistics.
+    Games between people: before both players have moved it's a plain abort (no statistics, no rating);
+    after that it counts as a loss for the player who aborted, with the usual rating change."""
+    g = lv.g
+    if g["status"] not in ("active", "waiting"):
+        return False
+    if g["mode"] == "engine":
+        g["status"] = "active"
+        await finish(lv, None, "closed")
+    elif g["status"] == "waiting" or not both_moved(g):
+        g["status"] = "active"
+        await finish(lv, None, "aborted")
+    else:
+        await finish(lv, "0-1" if color == "white" else "1-0", f"{color} {why}")
+    return True
+
+
+def connected_colors(lv: Live):
+    return {c for c in (lv.color_of(u) for u in lv.socks.values()) if c}
+
+
+def check_presence(lv: Live):
+    """Start a 1-minute timer for each player of a live game between people who has no open connection;
+    stop it when they come back. When it runs out, that player has aborted the game."""
+    g = lv.g
+    if g["mode"] != "friend" or g["status"] != "active":
+        return False
+    here, changed = connected_colors(lv), False
+    for color in ("white", "black"):
+        if color in here and color in lv.away:
+            lv.away.pop(color, None)
+            t = lv.away_tasks.pop(color, None)
+            if t:
+                t.cancel()
+            changed = True
+        elif color not in here and color not in lv.away:
+            deadline = now_ms() + AWAY_MS
+            lv.away[color] = deadline
+
+            async def expire(color=color, deadline=deadline):
+                await asyncio.sleep(AWAY_MS / 1000 + 0.05)
+                async with lv.lock:
+                    if lv.away.get(color) == deadline and lv.g["status"] == "active":
+                        lv.away_tasks.pop(color, None)
+                        await close_game(lv, color, "left the game")
+            lv.away_tasks[color] = asyncio.create_task(expire())
+            changed = True
+    return changed
 
 
 def flag_result(g, loser):
@@ -649,8 +717,73 @@ async def join_game(gid: str, request: Request):
         g["white_id" if not g["white_id"] else "black_id"] = u["id"]
         g.update(status="active", started=now_ms(), turn_at=now_ms())
         await run_in_threadpool(save, g)
+        check_presence(lv)
     await broadcast(lv)
     return {"ok": True}
+
+
+@router.post("/api/games/{gid}/close")
+async def close_game_api(gid: str, request: Request):
+    """Close a game from the games list (same rules as the Abort / Close button in the game)."""
+    u = await need_user(request)
+    lv = await live_game(gid)
+    if not lv:
+        raise HTTPException(404, "No such game")
+    color = lv.color_of(u["id"]) or ("white" if lv.g["creator_id"] == u["id"] and lv.g["status"] == "waiting" else None)
+    if not color:
+        raise HTTPException(403, "Not your game")
+    async with lv.lock:
+        ok = await close_game(lv, color)
+    return {"ok": ok, "status": lv.g["status"], "reason": lv.g["reason"]}
+
+
+@router.post("/api/my/close-engine-games")
+async def close_engine_games(request: Request):
+    """Close every unfinished game against the computer (never affects statistics)."""
+    u = await need_user(request)
+    rows = await run_in_threadpool(db.q, "SELECT id FROM games WHERE mode = 'engine' AND status = 'active' AND (white_id = ? OR black_id = ?)",
+                                   (u["id"], u["id"]))
+    n = 0
+    for r in rows:
+        lv = await live_game(r["id"])
+        if lv:
+            async with lv.lock:
+                n += 1 if await close_game(lv, lv.color_of(u["id"])) else 0
+    return {"closed": n}
+
+
+IDLE_DAYS = float(os.environ.get("IDLE_DAYS", "7"))
+
+
+async def close_idle_games():
+    """Close games nobody has moved in for IDLE_DAYS: engine games are closed, games still waiting for a
+    friend are aborted, and in games between people the player whose turn it is has left the game."""
+    cutoff = now_ms() - int(IDLE_DAYS * 86400000)
+    rows = await run_in_threadpool(db.q, "SELECT id FROM games WHERE status IN ('active', 'waiting') AND COALESCE(turn_at, created) < ?",
+                                   (cutoff,))
+    n = 0
+    for r in rows:
+        lv = await live_game(r["id"])
+        if not lv:
+            continue
+        async with lv.lock:
+            g = lv.g
+            if (g["turn_at"] or g["created"]) >= cutoff or connected_colors(lv):
+                continue
+            n += 1 if await close_game(lv, side_to_move(g), "left the game") else 0
+        LIVE.pop(r["id"], None)
+    return n
+
+
+async def idle_loop():
+    while True:
+        try:
+            n = await close_idle_games()
+            if n:
+                print(f"Closed {n} idle game(s)", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("Idle clean-up failed:", repr(e), flush=True)
+        await asyncio.sleep(3600)
 
 
 @router.get("/api/games/{gid}/pgn")
@@ -688,6 +821,8 @@ async def game_socket(ws: WebSocket, gid: str):
         return
     lv.socks[ws] = u["id"]
     lv.roles[ws] = u["role"]
+    if lv.color_of(u["id"]):
+        check_presence(lv)
     if lv.g["mode"] == "friend" and (lv.color_of(u["id"]) or u["role"] == "admin"):
         await ws.send_json({"t": "chat_history", "msgs": await run_in_threadpool(chat_history, lv.g["id"])})
     await broadcast(lv)
@@ -700,6 +835,8 @@ async def game_socket(ws: WebSocket, gid: str):
     finally:
         lv.socks.pop(ws, None)
         lv.roles.pop(ws, None)
+        if lv.color_of(u["id"]):
+            check_presence(lv)
         if lv.socks:
             await broadcast(lv)
 
@@ -806,11 +943,8 @@ async def handle(lv: Live, ws: WebSocket, u, msg):
             await finish(lv, "0-1" if me_color == "white" else "1-0", f"{me_color} resigned")
             return
         elif t == "abort":
-            if g["status"] == "waiting" or (g["status"] == "active" and len((g["moves"] or "").split()) < 2):
-                g["status"] = "active"
-                await finish(lv, None, "aborted")
-                return
-            return await say("Too late to abort: resign instead")
+            await close_game(lv, me_color)
+            return
         elif t == "draw_offer":
             if g["status"] != "active" or g["mode"] != "friend":
                 return
@@ -880,7 +1014,8 @@ def history_rows(uid, limit=50, offset=0):
 
 
 def stats_for(uid):
-    rows = db.q("SELECT * FROM games WHERE (white_id = ? OR black_id = ?) AND status = 'finished' ORDER BY ended",
+    # only games between people count: games against the computer never affect statistics
+    rows = db.q("SELECT * FROM games WHERE (white_id = ? OR black_id = ?) AND status = 'finished' AND mode = 'friend' ORDER BY ended",
                 (uid, uid))
     blank = lambda: {"games": 0, "win": 0, "loss": 0, "draw": 0}   # noqa: E731
     s = {"all": blank(), "engine": blank(), "friend": blank(), "white": blank(), "black": blank(), "levels": {},
