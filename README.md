@@ -1,16 +1,31 @@
-# Stockfish reply explorer
+# Chess site with Stockfish
 
-Play both sides on the main board. For every position, Stockfish (running on the
-server) ranks every reply the side to move can play and shows the best answer to
-each: ten small boards with arrows, a golden arrow for Stockfish's own best move,
-and a full list of replies.
+**Player site** (`/`): people create an account and play
+- against Stockfish (levels 1–8), with an optional **learn mode**: where each piece can go, pieces that can be taken,
+  pinned pieces, checks you can give, a best-move hint and take-backs, and a **coach** that grades every move
+  (book / best / good / inaccuracy / mistake / blunder), explains what went wrong, shows the better move with its likely
+  continuation and result, names tactics, mating patterns, famous traps and the opening (Lichess openings list, CC0),
+  and adds principles and short sayings from chess literature
+- against a friend: create a game, send the link, they log in or sign up and join. No hints in these games.
+  Chat beside the board: text, emojis and quick reactions, pictures, voice messages and live voice chat (WebRTC).
+- with a clock (minutes + seconds per move, set separately for White and Black) or without one
+- profiles with a picture, display name, about, country, favourite opening and player, password change, statistics, a rating for games between people, and full game history with replay and PGN download
 
-- `app.py` – FastAPI server; runs native Stockfish and streams results (Server-Sent Events)
-- `static/index.html` – the page
-- `Dockerfile`, `start.sh` – installs the latest official Stockfish and starts the server
-- `render.yaml` – Render blueprint (change `plan` for more CPU)
+**Admin** (`/admin`): every account with its statistics, recent games, disable / new password / delete.
+**Stockfish lab** (`/lab`): the reply explorer, admin only.
 
-Run locally: `pip install -r requirements.txt`, install Stockfish, then
-`STOCKFISH_PATH=$(which stockfish) uvicorn app:app --port 8000`.
+## Settings (Render → Environment)
+| Key | What |
+|---|---|
+| `DATABASE_URL` | Neon Postgres connection string. Without it the app uses a local SQLite file, which Render's free plan wipes on every restart. |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The admin login. Created or updated at every start. |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Optional relay for voice chat when players' networks block direct connections. |
+| `COACH_SECS` | Engine time per coach review (default 0.5). |
+| `HASH_MB`, `THREADS` | Engine memory and CPU threads. |
 
-Piece images: cburnett set by Colin M.L. Burnett (GPL), as used by Lichess.
+Files: `app.py` (server, engine, lab), `play.py` (accounts, games, chat, media, stats, admin), `coach.py` (move reviews),
+`openings.tsv` (opening names, Lichess chess-openings, CC0), `db.py` (database),
+`static/play.html` (player site), `static/index.html` (lab), `static/pieces.js` (piece images).
+
+Use Neon's direct connection string (connection pooling off): with no open connections Neon's free compute
+sleeps after 5 idle minutes, so the monthly free compute hours last.

@@ -2,11 +2,17 @@ services:
   - type: web
     name: stockfish-reply-explorer
     runtime: docker
-    # More CPU = faster analysis. free = 0.1 CPU (very slow), starter = 0.5,
-    # standard = 1, pro = 2, pro_plus = 4. Change it here or in the Render dashboard.
+    # More CPU = stronger, faster engine. free = 0.1 CPU, starter = 0.5, standard = 1.
     plan: free
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: HASH_MB
         value: "64"
+      # Render asks for these three when you apply the Blueprint (or add them under Environment):
+      - key: DATABASE_URL      # Neon connection string, postgresql://...
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

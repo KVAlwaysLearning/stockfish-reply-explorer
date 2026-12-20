@@ -1,4 +1,9 @@
-"""Stockfish reply explorer - server.
+"""Chess site - server.
+
+Two parts:
+  * Player site (play.py, static/play.html): accounts, games against Stockfish with an optional
+    learn mode, live games between two players with clocks, profiles, history, an admin page.
+  * Lab (static/index.html at /lab, admin only): the Stockfish reply explorer below.
 
 Runs native Stockfish (full NNUE network) on the server and streams the
 analysis to the page in static/index.html.
@@ -24,8 +29,12 @@ import shutil
 import chess
 import chess.engine
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
+
+import db
+import play
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOCKFISH = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or "/usr/games/stockfish"
@@ -68,21 +77,33 @@ if MEM_MB:   # leave room for the network (~120 MB) and Python (~150 MB)
     HASH_MB = max(16, min(HASH_MB, MEM_MB - 300))
 
 app = FastAPI()
+app.include_router(play.router)
 engine: chess.engine.UciProtocol | None = None
 engine_name = "Stockfish"
 engine_error = ""
-lock = asyncio.Lock()
+lock = asyncio.Lock()       # one engine, shared by the lab and the games, one search at a time
 current: asyncio.Task | None = None
+db_error = ""
 
 
 @app.on_event("startup")
 async def start_engine():
-    """Start Stockfish. If it won't start, keep the server up and say why."""
-    global engine, engine_name, engine_error
+    """Open the database, then start Stockfish. If either fails, keep the server up and say why."""
+    global engine, engine_name, engine_error, db_error
+    try:
+        await run_in_threadpool(db.init)
+        await run_in_threadpool(play.ensure_admin)
+        print(f"Database ready ({db.KIND})", flush=True)
+    except Exception as e:  # noqa: BLE001
+        db_error = f"Database failed ({db.KIND}): {e}"
+        print(db_error, flush=True)
+    play.ENGINE["lock"] = lock
+    await run_in_threadpool(play.coach.load_openings)
     try:
         _, engine = await chess.engine.popen_uci(STOCKFISH)
         await engine.configure({"Threads": THREADS, "Hash": HASH_MB})
         engine_name = engine.id.get("name", engine_name)
+        play.ENGINE["engine"] = engine
     except Exception as e:  # noqa: BLE001
         engine, engine_error = None, f"Stockfish failed to start ({STOCKFISH}): {e}"
     print(engine_error or f"Started {engine_name} ({STOCKFISH}); threads={THREADS} hash={HASH_MB}MB mem={MEM_MB}MB",
@@ -93,6 +114,7 @@ async def start_engine():
 async def stop_engine():
     if engine:
         await engine.quit()
+    db.close()
 
 
 def line_json(info):
@@ -110,6 +132,10 @@ def sse(obj) -> str:
 @app.get("/api/analyse")
 async def analyse(request: Request, fen: str = Query(...), depth: int = 16, lines: int = 1, time: float = 0):
     global current
+    u = await play.current_user(request)
+    if not u or u["role"] != "admin":
+        return StreamingResponse(iter([sse({"type": "error", "msg": "The lab is for the admin account. Log in at /login"})]),
+                                 media_type="text/event-stream")
     if engine is None:
         return StreamingResponse(iter([sse({"type": "error", "msg": engine_error or "No engine"})]),
                                  media_type="text/event-stream")
@@ -130,6 +156,7 @@ async def analyse(request: Request, fen: str = Query(...), depth: int = 16, line
 
     async def run():
         async with lock:
+            await engine.configure({"Skill Level": 20})
             with await engine.analysis(board, limit, multipv=k) as an:
                 last = 0
                 async for info in an:
@@ -174,13 +201,36 @@ async def analyse(request: Request, fen: str = Query(...), depth: int = 16, line
 
 @app.get("/api/health")
 async def health():
-    return {"ok": engine is not None, "engine": engine_name, "error": engine_error,
+    return {"ok": engine is not None and not db_error, "engine": engine_name, "error": engine_error,
+            "database": db.KIND, "db_error": db_error,
             "threads": THREADS, "cpu": cpu_limit(), "memory_mb": MEM_MB, "hash_mb": HASH_MB}
 
 
+def page():
+    return FileResponse(os.path.join(HERE, "static", "play.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/lab")
+async def lab(request: Request):
+    u = await play.current_user(request)
+    if not u or u["role"] != "admin":
+        return RedirectResponse("/login?next=/lab", status_code=303)
+    return FileResponse(os.path.join(HERE, "static", "index.html"), headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/")
-async def index():
-    return FileResponse(os.path.join(HERE, "static", "index.html"))
+@app.get("/login")
+@app.get("/me")
+@app.get("/admin")
+@app.get("/history")
+async def player_site():
+    return page()
+
+
+@app.get("/g/{gid}")
+@app.get("/u/{name}")
+async def player_site_item(gid: str = "", name: str = ""):
+    return page()
 
 
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
