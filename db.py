@@ -36,6 +36,16 @@ SCHEMA = [
         id TEXT PRIMARY KEY, game_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL,
         text TEXT, media_id TEXT, created BIGINT NOT NULL)""",
     "CREATE INDEX IF NOT EXISTS chat_game ON chat (game_id, created)",
+    # people: who follows whom, who blocked whom, and how far each person has read each direct chat
+    """CREATE TABLE IF NOT EXISTS follows (
+        follower_id TEXT NOT NULL, followee_id TEXT NOT NULL, created BIGINT NOT NULL,
+        PRIMARY KEY (follower_id, followee_id))""",
+    "CREATE INDEX IF NOT EXISTS follows_followee ON follows (followee_id)",
+    """CREATE TABLE IF NOT EXISTS blocks (
+        blocker_id TEXT NOT NULL, blocked_id TEXT NOT NULL, created BIGINT NOT NULL,
+        PRIMARY KEY (blocker_id, blocked_id))""",
+    """CREATE TABLE IF NOT EXISTS dm_reads (
+        user_id TEXT NOT NULL, room TEXT NOT NULL, last_read BIGINT NOT NULL, PRIMARY KEY (user_id, room))""",
 ]
 
 # columns added after the first version: added to existing databases at start-up

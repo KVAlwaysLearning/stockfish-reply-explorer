@@ -1192,28 +1192,9 @@ def chat_history(gid):
 
 
 async def post_chat(lv: Live, u, msg):
-    kind = msg.get("kind", "text")
-    if kind not in ("text", "image", "voice"):
-        return "Unknown message type"
-    t = time.time()
-    hist = [x for x in CHAT_RATE.get(u["id"], []) if t - x < 10]
-    if len(hist) >= 12:
-        return "Slow down a little"
-    CHAT_RATE[u["id"]] = hist + [t]
-    text = str(msg.get("text") or "").strip()[:500]
-    media_id = None
-    if kind == "text" and not text:
-        return None
-    if kind in ("image", "voice"):
-        media_id = str(msg.get("media_id") or "")
-        m = await run_in_threadpool(db.one, "SELECT owner_id, kind, game_id FROM media WHERE id = ?", (media_id,))
-        if not m or m["owner_id"] != u["id"] or m["kind"] != kind or m["game_id"] != lv.g["id"]:
-            return "That file can't be sent here"
-    row = {"id": new_id(), "game_id": lv.g["id"], "user_id": u["id"], "kind": kind, "text": text or None,
-           "media_id": media_id, "created": now_ms()}
-    await run_in_threadpool(db.x, "INSERT INTO chat (id, game_id, user_id, kind, text, media_id, created) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                            tuple(row.values()))
-    out = chat_row(row, {u["id"]: u})
+    out, err = await save_chat(lv.g["id"], u, msg)
+    if not out:
+        return err
     for w, uid in list(lv.socks.items()):
         if lv.color_of(uid) or lv.roles.get(w) == "admin":
             try:
@@ -1221,6 +1202,32 @@ async def post_chat(lv: Live, u, msg):
             except Exception:  # noqa: BLE001
                 pass
     return None
+
+
+async def save_chat(room, u, msg):
+    """Check and store one chat message for a game or a direct chat ("dm:<id>:<id>"). Returns (message, error)."""
+    kind = msg.get("kind", "text")
+    if kind not in ("text", "image", "voice"):
+        return None, "Unknown message type"
+    t = time.time()
+    hist = [x for x in CHAT_RATE.get(u["id"], []) if t - x < 10]
+    if len(hist) >= 12:
+        return None, "Slow down a little"
+    CHAT_RATE[u["id"]] = hist + [t]
+    text = str(msg.get("text") or "").strip()[:1000 if room.startswith("dm:") else 500]
+    media_id = None
+    if kind == "text" and not text:
+        return None, None
+    if kind in ("image", "voice"):
+        media_id = str(msg.get("media_id") or "")
+        m = await run_in_threadpool(db.one, "SELECT owner_id, kind, game_id FROM media WHERE id = ?", (media_id,))
+        if not m or m["owner_id"] != u["id"] or m["kind"] != kind or m["game_id"] != room:
+            return None, "That file can't be sent here"
+    row = {"id": new_id(), "game_id": room, "user_id": u["id"], "kind": kind, "text": text or None,
+           "media_id": media_id, "created": now_ms()}
+    await run_in_threadpool(db.x, "INSERT INTO chat (id, game_id, user_id, kind, text, media_id, created) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            tuple(row.values()))
+    return chat_row(row, {u["id"]: u}), None
 
 
 @router.get("/api/rtc-config")
@@ -1255,7 +1262,7 @@ def sniff(data: bytes):
 
 
 @router.post("/api/media")
-async def upload_media(request: Request, kind: str, game: str | None = None):
+async def upload_media(request: Request, kind: str, game: str | None = None, dm: str | None = None):
     u = await need_user(request)
     if kind not in LIMITS:
         raise HTTPException(400, "kind must be avatar, image or voice")
@@ -1267,7 +1274,11 @@ async def upload_media(request: Request, kind: str, game: str | None = None):
     mime = sniff(data)
     if not mime or (kind in ("avatar", "image") and not mime.startswith("image/")) or (kind == "voice" and not mime.startswith("audio/")):
         raise HTTPException(415, "Unsupported file type")
-    if kind != "avatar":
+    room = game
+    if kind != "avatar" and dm:
+        import social                     # direct chat: the file belongs to the chat between the two people
+        room = await social.room_with(u, dm)
+    elif kind != "avatar":
         g = await game_row(game or "")
         if not g or g["mode"] != "friend" or u["id"] not in (g["white_id"], g["black_id"]):
             raise HTTPException(403, "You can only send files in your own games")
@@ -1276,7 +1287,7 @@ async def upload_media(request: Request, kind: str, game: str | None = None):
         raise HTTPException(413, "Your storage is full: ask the admin to clear old files")
     mid = new_id(10)
     await run_in_threadpool(db.x, "INSERT INTO media (id, owner_id, kind, game_id, mime, size, data, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                            (mid, u["id"], kind, game if kind != "avatar" else None, mime, len(data), data, now_ms()))
+                            (mid, u["id"], kind, room if kind != "avatar" else None, mime, len(data), data, now_ms()))
     return {"id": mid, "mime": mime, "size": len(data)}
 
 
@@ -1286,7 +1297,10 @@ async def get_media(mid: str, request: Request):
     m = await run_in_threadpool(db.one, "SELECT * FROM media WHERE id = ?", (mid,))
     if not m:
         raise HTTPException(404, "Not found")
-    if m["kind"] != "avatar" and u["role"] != "admin":
+    if m["kind"] != "avatar" and (m["game_id"] or "").startswith("dm:"):
+        if u["id"] not in m["game_id"].split(":")[1:]:      # direct chats are private, even from admins
+            raise HTTPException(403, "Not your chat")
+    elif m["kind"] != "avatar" and u["role"] != "admin":
         g = await game_row(m["game_id"] or "")
         if not g or u["id"] not in (g["white_id"], g["black_id"]):
             raise HTTPException(403, "Not your game")

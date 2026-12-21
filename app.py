@@ -35,6 +35,7 @@ from starlette.concurrency import run_in_threadpool
 
 import db
 import play
+import social
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOCKFISH = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or "/usr/games/stockfish"
@@ -78,6 +79,7 @@ if MEM_MB:   # leave room for the network (~120 MB) and Python (~150 MB)
 
 app = FastAPI()
 app.include_router(play.router)
+app.include_router(social.router)
 engine: chess.engine.UciProtocol | None = None
 engine_name = "Stockfish"
 engine_error = ""
@@ -231,12 +233,15 @@ async def lab(request: Request):
 @app.get("/me")
 @app.get("/admin")
 @app.get("/history")
+@app.get("/people")
+@app.get("/messages")
 async def player_site():
     return page()
 
 
 @app.get("/g/{gid}")
 @app.get("/u/{name}")
+@app.get("/dm/{name}")
 async def player_site_item(gid: str = "", name: str = ""):
     return page()
 
