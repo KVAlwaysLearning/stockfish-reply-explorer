@@ -82,18 +82,19 @@ def mark_read(uid, room):
 # ---------------------------------------------------------------- search, follow, block
 @router.get("/api/people")
 async def search_people(request: Request, q: str = ""):
+    """Find a player by their exact username (any capitals). No partial matches and no suggestions,
+    so nobody can browse the list of players."""
     u = await need_user(request)
-    q = q.strip().lower()[:40]
+    q = q.strip().lstrip("@").lower()[:40]
+    if not q:
+        return {"people": []}
 
     def run():
+        r = db.one("SELECT * FROM users WHERE uname_lc = ? AND disabled = 0", (q,))
+        if not r:
+            return []
         follows, followers = relations(u["id"])
-        if q:
-            like = f"%{q.replace('%', '').replace('_', '')}%"
-            rows = db.q("SELECT * FROM users WHERE disabled = 0 AND (uname_lc LIKE ? OR LOWER(COALESCE(display_name, '')) LIKE ?) "
-                        "ORDER BY (CASE WHEN uname_lc LIKE ? THEN 0 ELSE 1 END), rating DESC LIMIT 30", (like, like, q + "%"))
-        else:   # no search yet: suggest people you follow back, then active players
-            rows = db.q("SELECT * FROM users WHERE disabled = 0 AND id <> ? ORDER BY last_seen DESC LIMIT 20", (u["id"],))
-        return [card(r, u["id"], follows, followers) for r in rows]
+        return [card(r, u["id"], follows, followers)]
     return {"people": await run_in_threadpool(run)}
 
 

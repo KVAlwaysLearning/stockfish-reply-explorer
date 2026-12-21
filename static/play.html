@@ -2025,20 +2025,21 @@ function wirePeople(root, after) {
 function viewPeople(v) {
   document.title = 'People · Chess';
   v.innerHTML = `<div class="dmwrap"><h1 style="margin:0">People</h1>
-    <section class="card" style="display:grid;gap:12px"><label class="f">Find players by username or name<input type="search" id="pq" placeholder="Search…" autocomplete="off" style="font-size:16px"></label>
-      <div id="pres"><p class="muted small">Loading…</p></div></section></div>`;
+    <section class="card" style="display:grid;gap:12px"><label class="f">Find a player by their exact username<input type="search" id="pq" placeholder="Username" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:16px"></label>
+      <div id="pres"><p class="muted small" style="margin:0">Type the full username, for example <b>nina</b>. Partial names don't show anyone.</p></div></section></div>`;
   let t = null, seq = 0;
   const run = async () => {
     const q = $('#pq').value.trim(), my = ++seq;
+    if (!q) { $('#pres').innerHTML = '<p class="muted small" style="margin:0">Type the full username, for example <b>nina</b>. Partial names don\'t show anyone.</p>'; return; }
     try {
       const {people} = await api('/api/people?q=' + encodeURIComponent(q));
       if (my !== seq) return;
-      $('#pres').innerHTML = (q ? '' : '<p class="small muted" style="margin:0 0 8px">Recently active players</p>') + peopleList(people, q ? 'Nobody found with that name.' : 'No other players yet.');
+      $('#pres').innerHTML = peopleList(people, 'No player with exactly that username.');
       wirePeople($('#pres'), run);
     } catch (e) { $('#pres').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   };
-  $('#pq').oninput = () => { clearTimeout(t); t = setTimeout(run, 250); };
-  run(); $('#pq').focus();
+  $('#pq').oninput = () => { clearTimeout(t); t = setTimeout(run, 400); };
+  $('#pq').focus();
 }
 
 // ------------------------------------------------------------------ messages: list of direct chats
