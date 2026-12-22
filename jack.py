@@ -4,9 +4,14 @@ A game starts "waiting": the creator picks a seat, friends join empty seats from
 put bots in empty seats. When every seat is filled the creator starts it. Hands are private: each socket only
 ever receives its own seat's cards. Rules live in jackaroo.py.
 
-Leaving: a player who loses connection has 1 minute to come back (DISCONNECT_SECONDS). If they don't, or if they
-close the game, it ends: once every player has played a card it counts as a loss for the leaver's team (a win for
-the others); before that it is simply aborted. Games with bots are practice and never count in statistics.
+Leaving: a player who closes the game ends it: once every player has played a card it counts as a loss for the
+leaver's team (a win for the others); before that it is simply aborted. A player who loses connection goes on auto
+play after 1 minute (DISCONNECT_SECONDS) and takes over again when they come back; if every person at the table has
+gone, the game closes with no result. Anyone can switch auto play on to sit back and watch. Games with bots are
+practice and never count in statistics.
+
+Chat: "Everyone" messages go to the whole table (room jk:<id>); "Team" messages only to the sender's team
+(room jk:<id>:t<team>). Each team can pick the tint its played cards turn on the table.
 """
 import asyncio
 import json
@@ -23,7 +28,10 @@ router = APIRouter()
 AWAY_MS = int(float(os.environ.get("DISCONNECT_SECONDS", "60")) * 1000)
 TURN_MS = int(float(os.environ.get("JK_TURN_SECONDS", "90")) * 1000)
 BOT_DELAY = float(os.environ.get("JK_BOT_SECONDS", "1.8"))   # long enough to watch the marbles move
+AUTO_DELAY = float(os.environ.get("JK_AUTO_SECONDS", "2.2"))
+TINTS = ["#b3343a", "#2463b0", "#1f8a57", "#b8860b", "#7a3fb0", "#c4540f", "#0f7c8a", "#a8326e"]
 LIVE: dict = {}
+EMO_RATE: dict = {}
 
 
 class Room:
@@ -101,7 +109,21 @@ def public_game(room, nm, viewer=None):
             "creator_id": g["creator_id"], "status": g["status"], "winner": g["winner"], "reason": g["reason"],
             "seats": seats, "teams": J.LAYOUTS[g["layout"]], "colors": J.COLORS, "color_names": J.COLOR_NAMES,
             "practice": has_bots(g), "created": g["created"], "started": g["started"], "ended": g["ended"],
-            "turn_until": room.turn_until, "call": {str(k): v for k, v in room.call.items()}}
+            "turn_until": room.turn_until, "call": {str(k): v for k, v in room.call.items()},
+            "auto": auto_list(room), "tints": tints_of(room), "tint_choices": TINTS, "turn_ms": TURN_MS}
+
+
+def auto_list(room):
+    st = room.st or {}
+    a = st.get("auto") or {}
+    return [a.get(str(i)) for i in range(len(room.seats))]       # None, "on" (chosen) or "away" (dropped out)
+
+
+def tints_of(room):
+    teams = J.LAYOUTS[room.g["layout"]]
+    st = room.st or {}
+    chosen = st.get("tints") or {}
+    return [chosen.get(str(t)) or TINTS[t % len(TINTS)] for t in range(len(teams))]
 
 
 # ---------------------------------------------------------------- broadcasting
@@ -130,6 +152,17 @@ def packet(room, uid, nm):
 
 
 # ---------------------------------------------------------------- turns, bots and timers
+def show_time(st):
+    """Roughly how long the pages take to show the last move (card flight, hops, knock-outs), so bots wait for it."""
+    last = st.get("last")
+    if not last or BOT_DELAY < 0.5:
+        return 0.0
+    mv = last["move"]
+    hops = abs(mv.get("steps") or 0) + abs(mv.get("steps2") or 0) + (2 if mv["kind"] in ("out", "swap", "skip", "discard") else 0)
+    kills = len(mv.get("kill") or []) + len(mv.get("kill2") or [])
+    return min(9.0, 1.4 + 0.48 * hops + 0.7 * kills + (0.0 if mv["kind"] == "burn" else 1.2))
+
+
 def schedule(room):
     """Start the right timer for whoever's turn it is: a bot plays after a short pause; a person has TURN_MS."""
     t = room.tasks.pop("turn", None)
@@ -141,8 +174,9 @@ def schedule(room):
         return
     seat = st["turn"]
     is_bot = room.seats[seat] == "bot"
-    delay = BOT_DELAY if is_bot else TURN_MS / 1000
-    room.turn_until = None if is_bot else now_ms() + TURN_MS
+    on_auto = not is_bot and bool((st.get("auto") or {}).get(str(seat)))
+    delay = (BOT_DELAY if is_bot else AUTO_DELAY if on_auto else TURN_MS / 1000) + show_time(st)
+    room.turn_until = None if (is_bot or on_auto) else now_ms() + TURN_MS
     plies = st["plies"]
 
     async def act():
@@ -154,7 +188,9 @@ def schedule(room):
             if mv is None:
                 return
             text = J.apply(room.st, seat, mv)
-            if not is_bot:
+            if on_auto:
+                room.st["log"][-1] = text + " (auto play)"
+            elif not is_bot:
                 room.st["log"][-1] = text + " (time ran out, so the best move was played)"
             await after_move(room)
     room.tasks["turn"] = asyncio.create_task(act())
@@ -213,7 +249,22 @@ async def leave(room, seat, why):
     await finish(room, others[0] if len(others) == 1 else -1 - team, f"{J.COLOR_NAMES[seat]} {why}")
 
 
+def set_auto(room, seat, value):
+    st = room.st
+    if not st:
+        return False
+    a = st.setdefault("auto", {})
+    old = a.get(str(seat))
+    if value:
+        a[str(seat)] = value
+    else:
+        a.pop(str(seat), None)
+    return old != value
+
+
 def check_presence(room):
+    """Who is at the table. One minute after a player drops out they go on auto play; when they come back it stops.
+    When every person has gone the game closes with no result."""
     if room.g["status"] != "active":
         return
     here = set(room.socks.values())
@@ -225,6 +276,10 @@ def check_presence(room):
             t = room.tasks.pop(f"away{seat}", None)
             if t:
                 t.cancel()
+            if (room.st.get("auto") or {}).get(str(seat)) == "away":
+                set_auto(room, seat, None)
+                room.st["log"] = (room.st["log"] + [f"{J.COLOR_NAMES[seat]} is back"])[-40:]
+                schedule(room)
         elif uid not in here and seat not in room.away:
             deadline = now_ms() + AWAY_MS
             room.away[seat] = deadline
@@ -232,9 +287,20 @@ def check_presence(room):
             async def expire(seat=seat, deadline=deadline):
                 await asyncio.sleep(AWAY_MS / 1000 + 0.05)
                 async with room.lock:
-                    if room.away.get(seat) == deadline and room.g["status"] == "active":
-                        room.tasks.pop(f"away{seat}", None)
-                        await leave(room, seat, "left the game")
+                    if room.away.get(seat) != deadline or room.g["status"] != "active":
+                        return
+                    room.tasks.pop(f"away{seat}", None)
+                    people = [i for i, x in enumerate(room.seats) if x and x != "bot"]
+                    gone = [i for i in people if room.away.get(i) and room.away[i] <= now_ms() + 100]
+                    if len(gone) == len(people):
+                        await finish(room, None, "everyone left")
+                        return
+                    if (room.st.get("auto") or {}).get(str(seat)) != "on":
+                        set_auto(room, seat, "away")
+                    room.st["log"] = (room.st["log"] + [f"{J.COLOR_NAMES[seat]} lost connection: auto play until they're back"])[-40:]
+                    await run_in_threadpool(save, room)
+                    schedule(room)
+                    await broadcast(room)
             room.tasks[f"away{seat}"] = asyncio.create_task(expire())
 
 
@@ -441,7 +507,7 @@ async def socket(ws: WebSocket, gid: str):
     player = room.seat_of(u["id"]) is not None
     if player:
         check_presence(room)
-        await ws.send_json({"t": "chat_history", "msgs": await run_in_threadpool(chat_history, "jk:" + gid)})
+        await ws.send_json({"t": "chat_history", "msgs": await run_in_threadpool(history_for, room, room.seat_of(u["id"]))})
     await broadcast(room)
     try:
         while True:
@@ -466,22 +532,69 @@ async def socket(ws: WebSocket, gid: str):
             LIVE.pop(gid, None)
 
 
+def team_room(room, seat):
+    return f"jk:{room.g['id']}:t{J.team_of({'layout': room.g['layout']}, seat)}"
+
+
+def history_for(room, seat):
+    allm = [m | {"scope": "all"} for m in chat_history("jk:" + room.g["id"])]
+    team = [m | {"scope": "team"} for m in chat_history(team_room(room, seat))]
+    return sorted(allm + team, key=lambda m: m.get("created") or 0)[-500:]
+
+
+async def send_to(room, out, only=None):
+    for w, uid in list(room.socks.items()):
+        s2 = room.seat_of(uid)
+        if s2 is None or (only is not None and s2 not in only):
+            continue
+        try:
+            await w.send_json(out)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 async def handle(room, ws, u, msg):
     t = msg.get("t")
     seat = room.seat_of(u["id"])
     if t == "ping":
         return
     if t == "chat" and seat is not None:
-        out, err = await save_chat("jk:" + room.g["id"], u, msg)
+        teams = J.LAYOUTS[room.g["layout"]]
+        team = J.team_of({"layout": room.g["layout"]}, seat)
+        scope = "team" if msg.get("scope") == "team" and len(teams[team]) > 1 else "all"
+        out, err = await save_chat(team_room(room, seat) if scope == "team" else "jk:" + room.g["id"], u, msg)
         if err:
             await ws.send_json({"t": "say", "msg": err})
         if out:
-            for w, uid in list(room.socks.items()):
-                if room.seat_of(uid) is not None:
-                    try:
-                        await w.send_json({"t": "chat", "msg": out})
-                    except Exception:  # noqa: BLE001
-                        pass
+            await send_to(room, {"t": "chat", "msg": out | {"scope": scope}}, teams[team] if scope == "team" else None)
+        return
+    if t == "emo" and seat is not None:          # emoji from the bar: a shower over everyone's board, not saved
+        e = str(msg.get("e") or "")[:8]
+        tnow = now_ms()
+        if not e or tnow - EMO_RATE.get(u["id"], 0) < 1200:
+            return
+        EMO_RATE[u["id"]] = tnow
+        await send_to(room, {"t": "emo", "e": e, "from": seat})
+        return
+    if t == "auto" and seat is not None:
+        async with room.lock:
+            if room.g["status"] != "active" or not room.st:
+                return
+            if set_auto(room, seat, "on" if msg.get("on") else None):
+                room.st["log"] = (room.st["log"] + [f"{J.COLOR_NAMES[seat]} switched auto play {'on' if msg.get('on') else 'off'}"])[-40:]
+                await run_in_threadpool(save, room)
+                schedule(room)
+                await broadcast(room)
+        return
+    if t == "tint" and seat is not None:
+        async with room.lock:
+            c = msg.get("color")
+            if not room.st or c not in TINTS:
+                return
+            team = J.team_of(room.st, seat)
+            room.st.setdefault("tints", {})[str(team)] = c
+            await run_in_threadpool(save, room)
+            await broadcast(room)
         return
     if t == "rtc" and seat is not None:        # table call: every pair of players in the call connects directly
         data = msg.get("data")

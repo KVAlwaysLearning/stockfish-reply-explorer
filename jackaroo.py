@@ -2,8 +2,10 @@
 
 Rules (agreed rule sheet, Dec 2026):
 - 2, 4 or 6 players; equal teams: 1v1, 2v2 (partners opposite), 2v2v2 (partners opposite) or 3v3 (alternating).
-- 19 holes per player on a shared clockwise ring; each player has 4 marbles in a graveyard, a base hole where
-  marbles come out, and 4 safe holes that branch off just before their own base.
+- 19 holes per player on a shared ring; each player has 4 marbles waiting, a start hole where marbles come out,
+  and a home column of 4 holes. The home entry is two holes before the start hole (entry, gap, start): a marble on
+  the gap hole has passed its entry and must go round again. Going back 4 from the start hole is the shortcut home.
+- Free-for-all: 4 or 6 players, everyone on their own.
 - 4 cards each per deal, one card per turn; a player with no playable card burns one. 6 players use two decks.
 - Basic: A out/1/11, K out, Q 12, J swap own marble with another ring marble, 7 (splittable), 4 back, rest forward.
 - Complex: K out or 13 killing everything it passes, red Q 12, black Q next player discards one (picked face down),
@@ -29,8 +31,10 @@ LAYOUTS = {                          # teams by seat (seats go clockwise)
     "2v2": [[0, 2], [1, 3]],
     "2v2v2": [[0, 3], [1, 4], [2, 5]],
     "3v3": [[0, 2, 4], [1, 3, 5]],
+    "ffa4": [[0], [1], [2], [3]],
+    "ffa6": [[0], [1], [2], [3], [4], [5]],
 }
-PLAYERS = {"1v1": 2, "2v2": 4, "2v2v2": 6, "3v3": 6}
+PLAYERS = {"1v1": 2, "2v2": 4, "2v2v2": 6, "3v3": 6, "ffa4": 4, "ffa6": 6}
 COLORS = ["#e5484d", "#3e8ef7", "#30a46c", "#f5c518", "#8e4ec6", "#f76b15"]
 COLOR_NAMES = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"]
 VALUE = {"A": 1, "J": 11, "Q": 12, "K": 13}
@@ -188,28 +192,30 @@ def walk(st, m, steps, kill_passed=False, allow_safe=True):
                 if last:
                     killed.append(o)
         return cur, killed
+    E = N - 2                  # home entry: two holes before the start hole
     r = rel(st, m, p)
+    if r == N - 1:             # on the gap hole: already past the entry, needs another round
+        r = -1
     end = r + steps
-    if end >= N + SAFE:
+    if not allow_safe:         # someone else's marble (a 5 played by an opponent) never goes into this home
+        end = -10 ** 6
+    elif end > E + SAFE:
         return None
-    if end >= N and not allow_safe:
-        return None
-    # ring part
-    ring_steps = min(steps, N - 1 - r) if end >= N else steps
+    ring_steps = steps if end <= E else E - r
     cur = p
     for i in range(ring_steps):
         cur = (cur + 1) % N
         o = at(st, cur)
-        last = (i == ring_steps - 1) and end < N
+        last = (i == ring_steps - 1) and end <= E
         if o is not None and o != m:
             if blocker(st, cur) or owner(o) == me:
                 return None
             if last or kill_passed:
                 killed.append(o)
-    if end < N:
+    if end <= E:
         return cur, killed
-    # safe holes: exact, empty, no jumping
-    k = end - N
+    # home holes: exact, empty, no jumping
+    k = end - E - 1
     for j in range(k + 1):
         if (SAFE0 + j) in [st["pos"][x] for x in range(me * 4, me * 4 + 4) if x != m]:
             return None
@@ -240,7 +246,7 @@ def card_options(st, card):
     if r == "4":
         return [-4]
     if r == "5":
-        return ["any5"] if cx else [5]
+        return ["any5"]
     return [int(r)]
 
 
@@ -304,10 +310,16 @@ def _moves_for(st, seat, ci, card, opt, mine):
                 mv.append(base(m) | {"kind": "move", "m": m, "steps": 13, "to": w[0], "kill": w[1], "king": True})
         return mv
     if opt == "any5":
+        my_team = team_of(st, seat)
         for m in range(len(st["pos"])):
+            p = st["pos"][m]
+            if p < 0 or p >= SAFE0:
+                continue
             own_side = m in mine
-            w = walk(st, m, 5, allow_safe=own_side)
-            if w and (own_side or not blocker(st, st["pos"][m])):
+            if not own_side and blocker(st, p):        # only its owner moves a marble off its start hole
+                continue
+            w = walk(st, m, 5, allow_safe=team_of(st, owner(m)) == my_team)
+            if w:
                 mv.append(base(m) | {"kind": "move", "m": m, "steps": 5, "to": w[0], "kill": w[1], "other": not own_side})
         return mv
     if opt == "seven":
@@ -405,9 +417,17 @@ def apply(st, seat, move, rng=None):
         text = f"{who} made {COLOR_NAMES[t]} lose their next turn"
     kills = (move.get("kill") or []) + (move.get("kill2") or [])
     if kills:
-        text += " and sent " + ", ".join(COLOR_NAMES[owner(o)].lower() for o in kills) + " home"
+        text += " and knocked out " + ", ".join(COLOR_NAMES[owner(o)].lower() for o in kills)
     st["played"][seat] += 1
-    st.setdefault("lastc", [None] * st["n"])[seat] = card      # each player's last card, shown in the middle
+    cyc = st.setdefault("cycle", [])
+    if seat in cyc:                     # everyone has had a turn: clear the cards on the table
+        st["lastc"] = [None] * st["n"]
+        cyc.clear()
+    cyc.append(seat)
+    if k == "burn":
+        st["burnt"] = st.get("burnt", 0) + 1
+    else:
+        st.setdefault("lastc", [None] * st["n"])[seat] = card     # this round's card in front of each player
     st["plies"] += 1
     st["last"] = {"seat": seat, "card": card, "move": move}
     st["log"] = (st["log"] + [text])[-40:]
@@ -462,6 +482,8 @@ def view(st, seat=None, reveal=False):
     v["target"] = target(st)
     v["last"] = st.get("last")
     v["lastc"] = st.get("lastc") or [None] * st["n"]
+    v["burnt"] = st.get("burnt", 0)
+    v["home"] = [safe_count(st, s) for s in range(st["n"])]
     if reveal:
         v["hands"] = st["hands"]
     return v
@@ -474,7 +496,8 @@ def progress(st, m):
         return 0.0
     if p >= SAFE0:
         return st["ring"] + 10 + (p - SAFE0) * 2
-    return 4 + rel(st, m, p)
+    r = rel(st, m, p)
+    return 3 if r == st["ring"] - 1 else 4 + r
 
 
 def danger(st, m):
@@ -540,7 +563,7 @@ def card_keep_value(st, seat, card):
         v += 3
     if r == "7":
         v += 3
-    if r == "J" or (r == "5" and st["mode"] == "complex"):
+    if r in ("J", "5"):
         v += 2
     return v
 
@@ -575,10 +598,10 @@ def explain_card(st, card):
     """Plain words for what a card does in this game's mode."""
     r, cx = rank(card), st["mode"] == "complex"
     if r == "A":
-        return "Ace: bring a marble out of your graveyard onto your base, or move 1 or 11."
+        return "Ace: bring a marble out onto your start hole, or move a marble 1 or 11."
     if r == "K":
-        return ("King: bring a marble out, or move 13 and knock home every marble it passes." if cx
-                else "King: bring a marble out of your graveyard onto your base.")
+        return ("King: bring a marble out, or move 13 and knock out every marble it passes." if cx
+                else "King: bring a marble out onto your start hole.")
     if r == "Q":
         if cx and not red(card):
             return "Black Queen: the next player throws away one card. You pick it face down."
@@ -586,15 +609,15 @@ def explain_card(st, card):
     if r == "J":
         if cx and red(card):
             return "Red Jack: move 11."
-        return "Jack: swap one of your marbles with another marble on the ring (not on a base or in safe holes)."
+        return "Jack: swap one of your marbles with another player's marble (not one on its start hole or in a home)."
     if r == "10":
         return "10: move 10, or make the next player lose their turn (and a random card)." if cx else "10: move 10."
     if r == "7":
         return "7: move 7, or split it between two marbles (for example 4 and 3)."
     if r == "4":
-        return "4: move 4 backwards. Going back past your base puts you close to your safe holes."
+        return "4: move a marble 4 backwards. From your start hole this is the shortcut: it lands 2 holes behind your home entry."
     if r == "5":
-        return "5: move any marble 5 — yours, a teammate's or an opponent's." if cx else "5: move 5."
+        return "5: move any marble 5, any colour. It can knock out; it takes your own or a teammate's marble home, never an opponent's."
     return f"{r}: move {r}."
 
 
@@ -611,7 +634,7 @@ def describe(st, seat, move):
     bits = []
     t = after(st, move)
     if k == "out":
-        bits.append("bring a marble out onto your base, where nobody can touch it")
+        bits.append("bring a marble out onto your start hole, where nobody can touch it")
     if k == "swap":
         bits.append(f"swap places with a {COLOR_NAMES[owner(move['o'])].lower()} marble to jump ahead")
     if k in ("move", "split"):
@@ -620,11 +643,11 @@ def describe(st, seat, move):
             name = COLOR_NAMES[owner(m)].lower()
             who = "your" if owner(m) == seat else (f"your teammate's {name}" if team_of(st, owner(m)) == team_of(st, seat) else f"the {name}")
             if to >= SAFE0:
-                bits.append(f"take {who} marble into safe hole {to - SAFE0 + 1}")
+                bits.append(f"take {who} marble into home hole {to - SAFE0 + 1}")
             elif move.get("other"):
                 bits.append(f"push {who} marble {move['steps']} holes")
             elif move["steps"] < 0:
-                bits.append(f"move {who} marble back 4, close to its safe holes")
+                bits.append(f"move {who} marble back 4, close to its home")
             else:
                 bits.append(f"move {who} marble {move['steps'] if m == move['m'] else move['steps2']}")
     kills = (move.get("kill") or []) + (move.get("kill2") or [])
@@ -632,7 +655,7 @@ def describe(st, seat, move):
     foes = [o for o in kills if team_of(st, owner(o)) != mine]
     friends = [o for o in kills if team_of(st, owner(o)) == mine]
     if foes:
-        bits.append("send " + " and ".join(COLOR_NAMES[owner(o)].lower() for o in foes) + " back to the graveyard")
+        bits.append("knock out " + " and ".join(COLOR_NAMES[owner(o)].lower() for o in foes))
     if friends:
         bits.append("but it knocks out your own team's marble")
     moved = [move.get("m"), move.get("m2")]

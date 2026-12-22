@@ -11,11 +11,11 @@
 :root{color-scheme:dark;--bg:#22170f;--panel:#2d1f15;--panel2:#36261a;--line:#4a3626;--ink:#f4eadd;--muted:#c2ae97;--acc:#ff6a3d;--lt:#ecd6b0;--dk:#a8774e;--gold:#f6c21c;--win:#5fc07a;--loss:#ff6b6b;--draw:#c2ae97}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif,"Segoe UI Emoji","Segoe UI Symbol","Apple Color Emoji","Noto Color Emoji"}
 button,select,input{font:inherit;color:inherit}
 a{color:#ffb38f}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.15}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif,"Segoe UI Emoji","Segoe UI Symbol","Apple Color Emoji","Noto Color Emoji";margin:0;line-height:1.15}
 h1{font-size:clamp(26px,3vw,34px);font-weight:800}
 h2{font-size:21px;font-weight:600}
 h3{font-size:16px;font-weight:600}
@@ -257,6 +257,109 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 @keyframes jemoji{0%{opacity:0;transform:translateY(10px)}30%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 
 .jk-main{display:grid;gap:12px;min-width:0}
+.jk3{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:16px;align-items:start}
+.jk-main{display:grid;gap:10px;min-width:0}
+.jk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.jsw{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:6px 10px;font:600 14px/1 inherit;cursor:pointer}
+.jsw i{width:34px;height:20px;border-radius:10px;background:#ffffff30;position:relative;flex:none;transition:background .2s}
+.jsw i:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.jsw[aria-checked="true"] i{background:#30a46c}.jsw[aria-checked="true"] i:after{left:17px}
+.jsw:focus-visible{outline:3px solid var(--acc)}
+.jk3 .jk-board{position:relative;width:min(100%,max(330px,calc(100vh - 235px)));aspect-ratio:1;margin:0 auto;border-radius:22px;background:radial-gradient(circle at 50% 40%,#1f5a4c,#0f2f28 72%);box-shadow:inset 0 0 60px #0008;container-type:inline-size}
+.jk3 .jk-board svg#jboard{position:absolute;inset:0;width:100%;height:100%}
+.jk3 .jk-ov{position:absolute;inset:0;pointer-events:none}
+.jk3 .jk-ov>*{pointer-events:auto}
+.jk3 .jav{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;width:14cqi;z-index:3}
+.jav-ring{--p:0%;--rc:#30a46c;width:12cqi;height:12cqi;border-radius:50%;display:grid;place-items:center;background:transparent}
+.jav.turn .jav-ring{background:conic-gradient(var(--rc) var(--p),#fff 0)}
+.jk3 .jav-pic{width:10cqi;height:10cqi;border-radius:50%;overflow:hidden;border:.55cqi solid var(--c);background:#2a1a0e;display:grid;place-items:center;box-shadow:0 4px 14px #0009}
+.jk3 .jav-pic .av{width:100%!important;height:100%!important;font-size:4.2cqi!important}
+.jk3 .jav-bot{font-size:5cqi}
+.jk3 .jav.turn .jav-pic{animation:none}
+.jsecs{position:absolute;top:-1.2cqi;right:-.6cqi;background:#30a46c;color:#fff;border:2px solid #fff;border-radius:999px;padding:0 1cqi;font:800 max(11px,1.7cqi)/1.5 inherit}
+.jsecs.low{background:#e5484d}
+.jk3 .jav-name{margin-top:-1.6cqi;position:relative;font-size:max(11px,1.75cqi);font-weight:800;color:#fff;background:#000c;border-radius:6px;padding:1px 6px;max-width:16cqi;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jav-badges{display:flex;gap:3px;font-size:max(10px,1.45cqi);color:#f4eadd}
+.jav-badges span{background:#0008;border-radius:6px;padding:0 4px}
+.jk3 .jav-tools{position:absolute;left:100%;top:12%;display:grid;gap:.6cqi;margin-left:.4cqi}
+.jk3 .jcallb{width:max(28px,4.2cqi);height:max(28px,4.2cqi);font-size:max(13px,2.1cqi)}
+.jk3 .jbub{position:absolute;bottom:92%;z-index:4}
+.jk3 .jturn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000c;color:#fff;font-weight:800;font-size:max(13px,2.3cqi);padding:6px 16px;border-radius:999px;white-space:nowrap;z-index:6}
+.jk3 .jpile{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));pointer-events:none;filter:drop-shadow(0 5px 10px #000a)}
+.jcs{display:block;width:100%;height:auto;font-family:Archivo,system-ui,sans-serif,"Segoe UI Emoji","Segoe UI Symbol","Apple Color Emoji","Noto Color Emoji"}
+.jk3 .jk-ov svg.jcs{position:static;inset:auto;width:100%;height:auto}
+.jdeck{position:absolute;transform:translate(-50%,-50%);display:block;pointer-events:none}
+.jdeck-stack{width:100%;filter:drop-shadow(3px 3px 0 #5c1420) drop-shadow(3px 3px 0 #5c1420) drop-shadow(0 6px 10px #000a)}
+.jdeck b{position:absolute;bottom:-2.8cqi;left:50%;transform:translateX(-50%);background:#000c;color:#f0d58f;border-radius:999px;padding:0 1.2cqi;font:800 max(11px,1.8cqi)/1.5 inherit}
+.jburn{position:absolute;transform:translate(-50%,-50%) rotate(10deg);opacity:.75;pointer-events:none}
+.jburn div{filter:grayscale(.6) brightness(.7)}
+.jburn span{position:absolute;right:-1cqi;top:-1cqi;background:#000c;color:#fff;border-radius:999px;padding:0 .9cqi;font:800 max(10px,1.5cqi)/1.5 inherit}
+.jptr{position:absolute;width:0;height:0;pointer-events:none;z-index:2}
+.jptr i{position:absolute;left:0;top:0;width:var(--len);height:1.2cqi;transform-origin:0 50%;transform:translateY(-50%) rotate(var(--a)) translateX(6cqi);transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+.jptr i:before{content:"";position:absolute;inset:.3cqi 2cqi .3cqi 0;background:#fff;border-radius:2px;box-shadow:0 0 6px #000a}
+.jptr i:after{content:"";position:absolute;right:0;top:-.8cqi;border-left:2.4cqi solid #fff;border-top:1.4cqi solid transparent;border-bottom:1.4cqi solid transparent}
+.jscore{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:1.4cqi;background:#000c;color:#fff;border-radius:999px;padding:.4cqi 1.6cqi;font:800 max(11px,1.7cqi)/1.4 inherit;white-space:nowrap;pointer-events:none}
+.jscore span{display:inline-flex;align-items:center;gap:.6cqi}.jscore i{width:1.6cqi;height:1.6cqi;border-radius:50%;display:inline-block}
+.jfly{position:absolute;z-index:8;pointer-events:none;perspective:700px;transform:translate(-50%,-50%)}
+.jfly-in{position:relative;width:100%;transform-style:preserve-3d}
+.jfly-f,.jfly-b{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8%;overflow:hidden;box-shadow:0 6px 16px #000a}
+.jfly-f{position:relative}
+.jfly-b{position:absolute;inset:0;transform:rotateY(180deg)}
+.jfly-band{position:absolute;top:12%;right:-20%;width:70%;transform:rotate(45deg);color:#fff;font:800 max(9px,1.2cqi)/1.6 inherit;text-align:center;animation:jband .5s ease-out both;text-shadow:0 1px 2px #0008}
+@keyframes jband{from{opacity:0;transform:rotate(45deg) translateY(-20px)}}
+.jk-shower{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:9;border-radius:22px}
+.jk-shower span{position:absolute;top:-10%;animation:jrain linear forwards}
+@keyframes jrain{to{transform:translateY(118cqi) rotate(200deg);opacity:.2}}
+.jk3 .jk-bar{display:flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:6px 8px;width:min(100%,max(330px,calc(100vh - 235px)));margin:0 auto;box-sizing:border-box}
+.jk3 .jk-emo{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.jk3 .jk-emo::-webkit-scrollbar{display:none}
+.jk3 .jemo{flex:none;min-width:38px;min-height:38px}
+#jchatbtn{position:relative;flex:none}#jchatbtn.on{background:var(--acc);color:#1d130c}
+.jun{position:absolute;top:-7px;right:-7px;background:#e5484d;color:#fff;border-radius:5px;min-width:20px;padding:0 5px;font:800 12px/20px inherit;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.jk-vids{display:grid;gap:8px;width:min(100%,max(330px,calc(100vh - 235px)));margin:0 auto}
+.jk-vids:empty{display:none}
+.jvt-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.jvt{position:relative;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;border:3px solid var(--c,#333)}
+.jvt.big{aspect-ratio:16/10}
+.jvt video{width:100%;height:100%;object-fit:cover}
+.jvt.me video{transform:scaleX(-1)}
+.jvt.empty{border:2px dashed var(--line);background:transparent;display:grid;place-items:center}
+.jvt.empty .jvt-name{position:static;background:none;color:var(--muted)}
+.jvt-audio{height:100%;display:grid;place-items:center;align-content:center;gap:6px;color:#ddd;font-size:13px}
+.jvt-name{position:absolute;left:8px;bottom:6px;background:#000a;color:#fff;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}
+.jvt-btn{position:absolute;right:6px;top:6px;border:0;border-radius:8px;background:#000a;color:#fff;width:32px;height:32px;cursor:pointer;font-size:16px}
+.jk3 .jk-side{display:grid;gap:12px;min-width:0;position:sticky;top:10px}
+.jlearn{display:grid;gap:6px}
+.jk-cards{display:grid;gap:8px}
+.jk-cardshead{justify-content:space-between;gap:6px}
+.jk-cardshead .jsw{padding:4px 8px;font-size:13px}
+.jhand3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jcardb3{border:0;background:none;padding:0;cursor:pointer;border-radius:10px;transition:transform .15s;filter:drop-shadow(0 4px 8px #0009)}
+.jcardb3.on{transform:translateY(-6px)}.jcardb3.on .jcs{outline:4px solid var(--acc);outline-offset:-1px;border-radius:9%}
+.jcardb3.dim{opacity:.45}.jcardb3:focus-visible{outline:3px solid var(--acc)}
+.jcap{min-height:2.6em;line-height:1.45}.jcap b{color:var(--acc)}
+.jk-chat{height:min(520px,calc(100vh - 120px));display:grid}
+.jk-chat #chatbox,.jk-chat .chat{min-height:0;height:100%}
+.jk-chat .chat{display:grid;grid-template-rows:auto 1fr auto}
+.jk-chat #msgs{overflow-y:auto}
+.jk-chat .chat-head{flex-wrap:wrap;gap:6px}
+.seg.mini button{padding:3px 9px;font-size:13px}
+.jchatcall{display:inline-flex;gap:4px}.jchatcall .jcallb{width:30px;height:30px;font-size:14px}
+.jscope{background:#f0d58f;color:#1d130c;border-radius:4px;padding:0 4px;font-size:11px;font-weight:800}
+.jtints{display:flex;gap:4px}.jtints button{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.jtints button.on{border-color:#fff;box-shadow:0 0 0 2px #000}
+.jtintdot{width:14px;height:14px;border-radius:50%;display:inline-block}
+@media (max-width:900px){
+.jk3{grid-template-columns:minmax(0,1fr)}
+.jk3 .jk-side{position:static;grid-row:2}
+.jk3 .jk-main{display:contents}
+.jk3 .jk-top{grid-row:1}.jk3 .jk-board{grid-row:2}.jk3 .jk-bar{grid-row:3}.jk3 .jk-side{grid-row:4}.jk3 .jk-vids{grid-row:5}.jk3 #jinfo{grid-row:6}.jk3 #jlog{grid-row:7}
+.jk3 .jk-board{width:100%}
+.jk3 .jk-bar,.jk3 .jk-vids{width:100%}
+.jhand3{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.jk-chat{position:fixed;inset:0;z-index:60;height:auto;background:var(--bg);padding:8px}
+.jk3 .jav-tools{left:auto;right:100%;margin:0 .4cqi 0 0}
+}
+
 .jk-boardwrap{position:relative;width:min(100%,max(320px,calc(100vh - 250px)));margin:0 auto}
 #jboard{width:100%;height:auto;display:block}
 .jm{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
@@ -1087,7 +1190,7 @@ function makeComms(o) {
     chatReady = true;
     const readOnly = o.readOnly();
     $('#chatbox').innerHTML = `<section class="card chat" aria-label="Chat">
-      <div class="chat-head"><b>💬 Chat</b><span class="call" id="callbar"></span>
+      <div class="chat-head"><b>💬 Chat</b>${o.headExtra ? o.headExtra() : ''}<span class="call" id="callbar"></span>
         ${readOnly ? '<span class="tag">admin view</span>' : `<label class="small muted" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="mute"> Hide their messages</label>`}</div>
       <div style="display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0"><div id="ringbox"></div>
         <div class="vids" id="vidbox" hidden><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video>
@@ -1105,12 +1208,12 @@ function makeComms(o) {
         <input type="file" id="picfile" accept="image/*" hidden>
         <div class="small muted" style="font-size:12px">${esc(o.savedNote)}</div>
       </div>`}</section>`;
-    renderChat(true); drawCall();
+    renderChat(true); drawCall(); if (o.onSetup) o.onSetup();
     $('#vbig').onclick = () => $('#vidbox').classList.toggle('big');
     if (readOnly) return;
     $('#mute').onchange = e => { muted = e.target.checked; renderChat(); };
-    $('#chatform').onsubmit = e => { e.preventDefault(); const t = $('#chatin').value.trim(); if (t) { o.send({t: 'chat', kind: 'text', text: t}); $('#chatin').value = ''; } };
-    $('.quick').onclick = e => { const b = e.target.closest('button[data-q]'); if (b) o.send({t: 'chat', kind: 'text', text: b.dataset.q}); };
+    $('#chatform').onsubmit = e => { e.preventDefault(); const t = $('#chatin').value.trim(); if (t) { o.send({...(o.chatExtra ? o.chatExtra() : {}), t: 'chat', kind: 'text', text: t}); $('#chatin').value = ''; } };
+    $('.quick').onclick = e => { const b = e.target.closest('button[data-q]'); if (b) o.send({...(o.chatExtra ? o.chatExtra() : {}), t: 'chat', kind: 'text', text: b.dataset.q}); };
     $('#emo').onclick = () => {
       const old = $('.picker'); if (old) { old.remove(); return; }
       const p = document.createElement('div'); p.className = 'picker';
@@ -1133,7 +1236,7 @@ function makeComms(o) {
     else body = `<div class="bubble${isEmojiOnly(m.text) ? ' big' : ''}">${esc(m.text)}</div>`;
     const admin = ME.role === 'admin' && m.media_id ? ` <a href="#" data-del="${m.media_id}" class="small">remove</a>` : '';
     return `<div class="msg${mine ? ' mine' : ''}">${avatar({avatar_id: m.avatar_id, name: m.name}, 26)}<div>${body}
-      <div class="meta">${mine ? 'You' : esc(m.name)} · ${new Date(m.created).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}${admin}</div></div></div>`;
+      <div class="meta">${m.scope === 'team' ? '<span class="jscope">team</span> ' : ''}${mine ? 'You' : esc(m.name)} · ${new Date(m.created).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}${admin}</div></div></div>`;
   }
   function renderChat(jump) {
     const box = $('#msgs'); if (!box) return;
@@ -1175,7 +1278,7 @@ function makeComms(o) {
     return j.id;
   }
   async function sendPicture(file) {
-    try { toast('Sending picture…'); const id = await upload(await shrink(file, 1280, 880000), 'image'); o.send({t: 'chat', kind: 'image', media_id: id}); }
+    try { toast('Sending picture…'); const id = await upload(await shrink(file, 1280, 880000), 'image'); o.send({...(o.chatExtra ? o.chatExtra() : {}), t: 'chat', kind: 'image', media_id: id}); }
     catch (e) { toast(e.message); }
   }
   // voice messages
@@ -1197,7 +1300,7 @@ function makeComms(o) {
       rec = null; const b = $('#rec'); if (b) { b.classList.remove('rec'); b.textContent = '🎤'; b.title = 'Record a voice message'; }
       const i = $('#chatin'); if (i) i.placeholder = 'Message…';
       if (Date.now() - t0 < 700) return toast('Too short');
-      try { const id = await upload(new Blob(chunks, {type: mr.mimeType || type || 'audio/webm'}), 'voice'); o.send({t: 'chat', kind: 'voice', media_id: id}); }
+      try { const id = await upload(new Blob(chunks, {type: mr.mimeType || type || 'audio/webm'}), 'voice'); o.send({...(o.chatExtra ? o.chatExtra() : {}), t: 'chat', kind: 'voice', media_id: id}); }
       catch (e) { toast(e.message); }
     };
     mr.start();
@@ -1358,7 +1461,7 @@ const JK_SUIT = {S: '♠', H: '♥', D: '♦', C: '♣'};
 const jkRank = c => c.split('#')[0].slice(0, -1);
 const jkSuit = c => c.split('#')[0].slice(-1);
 const jkRed = c => 'HD'.includes(jkSuit(c));
-const JK_LAYOUT_NAME = {'1v1': '2 players · 1 v 1', '2v2': '4 players · 2 v 2', '2v2v2': '6 players · 3 teams of 2', '3v3': '6 players · 2 teams of 3'};
+const JK_LAYOUT_NAME = {'1v1': '2 players · 1 v 1', '2v2': '4 players · 2 v 2', 'ffa4': '4 players · 1 vs all', '2v2v2': '6 players · 3 teams of 2', '3v3': '6 players · 2 teams of 3', 'ffa6': '6 players · 1 vs all'};
 function jkCard(c, extra = '') {
   return `<span class="jcard ${jkRed(c) ? 'red' : ''}" ${extra}><b>${esc(jkRank(c))}</b><i>${JK_SUIT[jkSuit(c)]}</i><b class="flip">${esc(jkRank(c))}</b></span>`;
 }
@@ -1388,15 +1491,15 @@ function viewJkHome(v) {
   </div>`;
   const draw = () => {
     try { localStorage.setItem('jk.setup', JSON.stringify(s)); } catch (e) { /* ignore */ }
-    const n = {'1v1': 2, '2v2': 4, '2v2v2': 6, '3v3': 6}[s.layout];
+    const n = {'1v1': 2, '2v2': 4, '2v2v2': 6, '3v3': 6, 'ffa4': 4, 'ffa6': 6}[s.layout];
     if (s.seat >= n) s.seat = 0;
     document.querySelectorAll('#jlay button').forEach(b => b.classList.toggle('on', b.dataset.v === s.layout));
     document.querySelectorAll('#jmode button').forEach(b => b.classList.toggle('on', b.dataset.v === s.mode));
     $('#jquick').checked = s.quick; $('#jlearn').checked = s.learn;
-    $('#jquickt').textContent = `Win when every player in a team has ${s.mode === 'complex' ? 'two marbles' : 'one marble'} in their safe holes (instead of all four).`;
-    const teams = {'1v1': [[0], [1]], '2v2': [[0, 2], [1, 3]], '2v2v2': [[0, 3], [1, 4], [2, 5]], '3v3': [[0, 2, 4], [1, 3, 5]]}[s.layout];
+    $('#jquickt').textContent = `Win when every player in a team has ${s.mode === 'complex' ? 'two marbles' : 'one marble'} home (instead of all four).`;
+    const teams = {'1v1': [[0], [1]], '2v2': [[0, 2], [1, 3]], '2v2v2': [[0, 3], [1, 4], [2, 5]], '3v3': [[0, 2, 4], [1, 3, 5]], 'ffa4': [[0], [1], [2], [3]], 'ffa6': [[0], [1], [2], [3], [4], [5]]}[s.layout];
     const COLS = ['#e5484d', '#3e8ef7', '#30a46c', '#f5c518', '#8e4ec6', '#f76b15'], NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange'];
-    $('#jseat').innerHTML = teams.map((t, ti) => `<div class="jteam"><span class="small muted">Team ${ti + 1}</span><div class="row" style="gap:6px">${t.map(i => `<button class="jseatb ${s.seat === i ? 'on' : ''}" data-i="${i}" style="--c:${COLS[i]}" aria-pressed="${s.seat === i}"><span class="jdot"></span>${NAMES[i]}</button>`).join('')}</div></div>`).join('');
+    $('#jseat').innerHTML = teams.map((t, ti) => `<div class="jteam"><span class="small muted">${t.length > 1 ? `Team ${ti + 1}` : 'On their own'}</span><div class="row" style="gap:6px">${t.map(i => `<button class="jseatb ${s.seat === i ? 'on' : ''}" data-i="${i}" style="--c:${COLS[i]}" aria-pressed="${s.seat === i}"><span class="jdot"></span>${NAMES[i]}</button>`).join('')}</div></div>`).join('');
     document.querySelectorAll('#jseat button').forEach(b => b.onclick = () => { s.seat = +b.dataset.i; draw(); });
   };
   document.querySelectorAll('#jlay button').forEach(b => b.onclick = () => { s.layout = b.dataset.v; draw(); });
@@ -1432,38 +1535,130 @@ function viewJkHome(v) {
 }
 function jkRulesHtml() {
   return `<div style="display:grid;gap:6px;margin-top:8px">
-    <p style="margin:0">Race your 4 marbles round the ring and into your 4 safe holes. Cards move you instead of dice. Partners help each other: when your marbles are home, you play for your team.</p>
-    <p style="margin:0"><b>Basic:</b> A = bring out, or move 1 or 11 · K = bring out · Q = 12 · J = swap with another marble · 7 = 7, can be split between two marbles · 4 = 4 backwards · others = their number.</p>
-    <p style="margin:0"><b>Complex</b> changes: K = bring out, or 13 knocking home everything it passes · red Q = 12, black Q = next player throws away a card · red J = 11, black J = swap · 10 = 10 or next player loses a turn · 5 = move any marble 5.</p>
-    <p style="margin:0">Landing on a marble sends it home. A marble on its own base can't be passed or touched. You can't pass your own marbles. Safe holes need an exact count. No playable card? You burn one.</p></div>`;
+    <p style="margin:0">Race your 4 marbles round the board and into your home column. Cards move you instead of dice. Partners help each other: when your marbles are home, you play for your team. In "1 vs all" everyone plays on their own.</p>
+    <p style="margin:0"><b>Basic:</b> A = come out, or move 1 or 11 · K = come out · Q = 12 · J = swap with another player's marble · 7 = 7, or split between two marbles · 4 = 4 backwards · 5 = move any marble 5 · others = their number.</p>
+    <p style="margin:0"><b>Complex</b> changes: K = come out, or 13 knocking out everything it passes · black Q = next player throws away a card · red J = 11 · 10 = 10 or the next player skips a turn.</p>
+    <p style="margin:0">At the end of your arm: home entry, a gap hole, then your start hole. A marble on its own start hole blocks everyone. Back 4 from the start hole is the shortcut home. Landing on a marble knocks it out. A 5 never takes an opponent into their home. No playable card? You burn one.</p></div>`;
 }
 
-// ---- Jackaroo cards: our own design (value + what it does), front and back
-function jkFace(c, mode) {
+// ---- Jackaroo cards: geometric faces (a big value and a sign of what the card does), dark or light,
+// with a tap animation that plays inside the card in your hand. Cards with either-or choices carry gold bars.
+const jkLs = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const jkLsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
+const JKC = {anim: jkLs('jk.anim', '1') !== '0', style: jkLs('jk.cardstyle', 'dark'), notif: jkLs('jk.notif', '1') !== '0'};
+const JK_HOP = 480;                        // ms per hole: the "game speed" chosen for every animation
+let jkUid = 0;
+function jkSpec(c, mode) {
   const r = jkRank(c), red = jkRed(c), cx = mode === 'complex';
-  const F = (big, sub, icon) => ({big, sub, icon});
-  if (r === 'A') return F('A', 'Out · 1 · 11', '⬆');
-  if (r === 'K') return cx ? F('K', 'Out · 13 💥', '👑') : F('K', 'Out', '👑');
-  if (r === 'Q') return cx && !red ? F('Q', 'Discard', '✋') : F('12', 'Move 12', '♛');
-  if (r === 'J') return cx && red ? F('11', 'Move 11', '⚔') : F('J', 'Swap', '⇄');
-  if (r === '10') return cx ? F('10', '10 · or skip', '⏭') : F('10', 'Move 10', '➜');
-  if (r === '7') return F('7', 'Split 7', '✂');
-  if (r === '4') return F('−4', 'Backwards', '↶');
-  if (r === '5' && cx) return F('5', 'Any marble', '🎯');
-  return F(r, 'Move ' + r, '➜');
+  if (r === 'A') return {big: 'A', sub: 'Out · 1 · 11', g: 'ace', opt: 1};
+  if (r === 'K') return cx ? {big: 'K', sub: 'Out or 13', g: 'king', opt: 1, x: 1} : {big: 'K', sub: 'Out', g: 'out'};
+  if (r === 'Q') return cx && !red ? {big: 'Q', sub: 'Next discards', g: 'discard', x: 1} : {big: '12', sub: 'Move 12', g: 'move', n: 12};
+  if (r === 'J') return cx && red ? {big: '11', sub: 'Move 11', g: 'move', n: 11, x: 1} : {big: 'J', sub: 'Swap', g: 'swap'};
+  if (r === '10') return cx ? {big: '10', sub: '10 or skip', g: 'ten', opt: 1, x: 1} : {big: '10', sub: 'Move 10', g: 'move', n: 10};
+  if (r === '7') return {big: '7', sub: '7 or split', g: 'seven', opt: 1};
+  if (r === '4') return {big: '4', sub: 'Back 4', g: 'back'};
+  if (r === '5') return {big: '5', sub: 'Any marble 5', g: 'any'};
+  return {big: r, sub: 'Move ' + r, g: 'move', n: +r};
 }
-function jkCardHtml(c, mode, extra = '') {
-  const f = jkFace(c, mode), s = JK_SUIT[jkSuit(c)];
-  return `<div class="jc ${jkRed(c) ? 'red' : 'blk'}" ${extra}><div class="jc-in">
-    <div class="jc-face"><span class="jc-c">${esc(jkRank(c))}<i>${s}</i></span><span class="jc-icon">${f.icon}</span><span class="jc-big">${esc(f.big)}</span><span class="jc-sub">${esc(f.sub)}</span><span class="jc-c br">${esc(jkRank(c))}<i>${s}</i></span></div>
-    <div class="jc-back"><span>JK</span></div></div></div>`;
+const JKT = [[16, 40], [33, 40], [50, 40], [67, 40], [84, 40], [84, 58], [84, 76], [84, 94], [67, 94], [50, 94], [33, 94], [16, 94], [16, 76], [16, 58]];
+const JKT_ST = 9, JKT_C = [50, 67], JKT_N = 14, JKM = {a: '#e5484d', a2: '#e5484d', y: '#f5c518', b: '#3e8ef7', g: '#30a46c'};
+function jkGlyph(g, ink, mk) {
+  const m = (x, y, c, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c || ink}"/>`;
+  const ar = (a, b, c, d) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${ink}" stroke-width="2.2" marker-end="url(#${mk})"/>`;
+  const bar = x => `<line x1="${x + 4}" y1="27" x2="${x - 4}" y2="66" stroke="#d9a12a" stroke-width="2.4" stroke-linecap="round"/>`;
+  const out = cx => `<line x1="${cx - 10}" y1="60" x2="${cx + 10}" y2="60" stroke="${ink}" stroke-width="2.2"/>${ar(cx, 58, cx, 49)}${m(cx, 40)}`;
+  const mv = (cx, l) => `${m(cx - 9, 42, 0, 4)}${ar(cx - 3, 42, cx + 11, 42)}<text x="${cx + 1}" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="${ink}">${l}</text>`;
+  switch (g) {
+    case 'move': return `${m(26, 46)}${ar(35, 46, 74, 46)}`;
+    case 'back': return `${m(74, 46)}${ar(65, 46, 26, 46)}`;
+    case 'any': return `${m(24, 34, JKM.y)}${m(24, 47, JKM.b)}${m(24, 60, JKM.g)}${m(35, 47, JKM.a)}${ar(44, 47, 76, 47)}`;
+    case 'swap': return `${m(30, 54)}${m(70, 34, JKM.b)}<path d="M34 46 Q42 32 60 32" fill="none" stroke="${ink}" stroke-width="2.2" marker-end="url(#${mk})"/><path d="M66 42 Q58 56 40 56" fill="none" stroke="${ink}" stroke-width="2.2" marker-end="url(#${mk})"/>`;
+    case 'out': return out(50);
+    case 'discard': return `<rect x="38" y="30" width="22" height="30" rx="3" fill="none" stroke="${ink}" stroke-width="2.2" transform="rotate(-12 49 45)"/><path d="M41 37 L57 53 M57 37 L41 53" stroke="#e5484d" stroke-width="2.6"/>`;
+    case 'ace': return out(21) + bar(36) + mv(50, '1') + bar(64) + mv(80, '11');
+    case 'seven': return mv(28, '7') + bar(50) + `${m(62, 36, 0, 4)}${ar(68, 36, 82, 36)}${m(62, 50, 0, 4)}${ar(68, 50, 77, 50)}<text x="72" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="${ink}">3+4</text>`;
+    case 'ten': return mv(28, '10') + bar(50) + `<path d="M60 34 L68 42 L60 50Z M68 34 L76 42 L68 50Z" fill="${ink}"/><rect x="77" y="34" width="3" height="16" fill="${ink}"/><text x="70" y="62" text-anchor="middle" font-size="10" font-weight="800" fill="${ink}">skip</text>`;
+    case 'king': return out(28) + bar(50) + `${m(59, 40, 0, 4)}${ar(64, 40, 84, 40)}<circle cx="75" cy="40" r="3.6" fill="none" stroke="${ink}" stroke-width="1.6"/><path d="M71 36 L79 44" stroke="#e5484d" stroke-width="2"/><text x="71" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="${ink}">13</text>`;
+  }
+  return '';
+}
+// one card as an SVG. o: {style, tint, band, bandColor, play (adds the hidden animation layer), back}
+function jkCardSvg(c, mode, o = {}) {
+  const f = jkSpec(c, mode), red = jkRed(c), dark = (o.style || JKC.style) === 'dark';
+  const bg = o.tint || (dark ? (red ? '#5c1420' : '#10283b') : '#fbf4e6');
+  const ink = dark || o.tint ? '#fbf4e6' : (red ? '#c0262d' : '#12324a'), mk = 'jkm' + (jkUid++), r = jkRank(c), s = JK_SUIT[jkSuit(c)];
+  const corner = `<text x="8" y="18" font-size="13" font-weight="900" fill="${ink}">${esc(r)}</text><text x="8" y="30" font-size="11" fill="${ink}">${s}</text>`;
+  let play = '';
+  if (o.play) {
+    const set = jkPlaySet(f);
+    play = `<g class="jkp" opacity="0"><circle cx="50" cy="67" r="11" fill="none" stroke="${dark ? '#ffffff55' : '#a8865c'}" stroke-dasharray="2 2"/>${JKT.map((h, j) => `<circle class="jkh" data-h="${j}" cx="${h[0]}" cy="${h[1]}" r="5" fill="${dark ? '#ffffff22' : '#d9b88a'}" stroke="${j === JKT_ST ? JKM.a : (dark ? '#ffffff66' : '#a8865c')}" stroke-width="${j === JKT_ST ? 2.2 : 1}"/>`).join('')}
+      ${f.g === 'ten' ? `<g class="jkturn" opacity="0">${[['a', 34], ['b', 45], ['y', 56], ['g', 67]].map(([id, x]) => `<circle class="jkt${id}" cx="${x}" cy="67" r="4.5" fill="${JKM[id]}" stroke="#fff"/>`).join('')}<line class="jktsl" x1="40" y1="73" x2="50" y2="61" stroke="${ink}" stroke-width="2.4" opacity="0"/><path class="jktj" d="M34 60 Q45 46 56 60" fill="none" stroke="#d9a12a" stroke-width="2" stroke-dasharray="3 2" opacity="0" marker-end="url(#${mk})"/><circle class="jktp" cx="34" cy="67" r="8" fill="none" stroke="#d9a12a" stroke-width="2"/></g>` : ''}
+      ${f.g === 'discard' ? '<rect class="jktoss" x="42" y="54" width="16" height="22" rx="2.5" fill="#7b1e2b" stroke="#f0d58f" opacity="0"/>' : ''}
+      ${Object.entries(set).map(([id, p]) => { const [x, y] = jkTAt(p); return `<g data-mm="${id}" transform="translate(${x} ${y})"><circle class="ring" r="10" fill="none" stroke="${ink}" stroke-width="2" opacity="0"/><circle r="6.2" fill="${JKM[id]}" stroke="#fff" stroke-width="1.5"/></g>`; }).join('')}</g>`;
+  }
+  const band = o.band ? `<g clip-path="url(#${mk}c)"><polygon points="50,0 74,0 100,26 100,50" fill="${o.bandColor}"/><text x="80" y="21" transform="rotate(45 80 21)" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" stroke="#0006" stroke-width="2" paint-order="stroke">${esc(o.band)}</text></g>` : '';
+  return `<svg class="jcs" viewBox="0 0 100 140" role="img" aria-label="${esc(card_label(c, f))}"><defs><clipPath id="${mk}c"><rect width="100" height="140" rx="9"/></clipPath><marker id="${mk}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M1 1L8 5L1 9Z" fill="${ink}"/></marker></defs>
+    <rect class="jcbg" width="100" height="140" rx="9" fill="${bg}" stroke="${dark || o.tint ? '#ffffff30' : '#00000020'}"/>${corner}<g transform="rotate(180 50 70)">${corner}</g>
+    ${f.x && !o.band ? '<rect x="50" y="8" width="44" height="14" rx="7" fill="#EEEDFE"/><text x="72" y="18.3" text-anchor="middle" font-size="8.6" font-weight="700" fill="#3C3489">Complex</text>' : ''}
+    <g class="jks">${jkGlyph(f.g, ink, mk)}<text x="50" y="${f.big.length > 1 ? 104 : 106}" text-anchor="middle" font-size="${f.big.length > 1 ? 40 : 46}" font-weight="900" fill="${ink}">${esc(f.big)}</text><line x1="30" y1="114" x2="70" y2="114" stroke="#d9a12a" stroke-width="1.5"/></g>
+    ${play}<text x="50" y="127" text-anchor="middle" font-size="10" font-weight="700" fill="${ink}">${esc(f.sub)}</text>${band}</svg>`;
+}
+const card_label = (c, f) => `${jkRank(c)} of ${{S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs'}[jkSuit(c)]}: ${f.sub}`;
+function jkBackSvg() {
+  return `<svg class="jcs" viewBox="0 0 100 140" aria-hidden="true"><defs><pattern id="jkbp" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#7b1e2b"/><rect width="5" height="10" fill="#8f2735"/></pattern></defs>
+    <rect width="100" height="140" rx="9" fill="url(#jkbp)" stroke="#f0d58f" stroke-width="3"/><circle cx="50" cy="70" r="22" fill="#5c1420" stroke="#f0d58f" stroke-width="2"/><text x="50" y="78" text-anchor="middle" font-size="22" font-weight="900" fill="#f0d58f">JK</text></svg>`;
+}
+const jkTAt = p => p === 'c' ? JKT_C : JKT[(p % JKT_N + JKT_N) % JKT_N];
+function jkPlaySet(f) {
+  return {ace: {a: 'c'}, out: {a: 'c'}, any: {a: JKT_ST, y: 12, b: 2, g: 7}, seven: {a: JKT_ST, a2: 1}, swap: {a: JKT_ST, b: 3},
+    king: {a: 'c', b: (JKT_ST + 4) % JKT_N}, discard: {}}[f.g] || {a: JKT_ST};
+}
+// play the tap animation inside a hand card; cap(html) writes the caption under the cards
+function jkCardAnimate(svg, c, mode, cap, alive) {
+  const f = jkSpec(c, mode), dark = JKC.style === 'dark', pos = {...jkPlaySet(f)}, hop = JK_HOP, ok = alive;
+  const M = id => svg.querySelector(`[data-mm="${id}"]`), base = dark ? '#ffffff22' : '#d9b88a';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const tw = (ms, step) => new Promise(r => { const t0 = performance.now(); (function g(t) { if (!ok()) return r(); const q = Math.min(1, (t - t0) / ms), e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; step(e, q); q < 1 ? requestAnimationFrame(g) : r(); })(t0); });
+  const fade = (el, to, ms) => { if (!el) return Promise.resolve(); const from = +(el.getAttribute('opacity') ?? 1); return tw(ms, e => el.setAttribute('opacity', from + (to - from) * e)); };
+  const move = (g, [x1, y1], [x2, y2], ms) => tw(ms, (e, q) => g.setAttribute('transform', `translate(${x1 + (x2 - x1) * e} ${y1 + (y2 - y1) * e - Math.sin(Math.PI * q) * 4})`));
+  const clear = () => svg.querySelectorAll('.jkh').forEach(x => { x.setAttribute('fill', base); x.removeAttribute('fill-opacity'); });
+  const k = {
+    cap: h => { if (ok()) cap(h); },
+    ring: (id, o) => { const r = M(id) && M(id).querySelector('.ring'); if (r) r.setAttribute('opacity', o); },
+    go: async (id, p, mult = 1.5) => { const a = jkTAt(pos[id]); pos[id] = p; await move(M(id), a, jkTAt(p), hop * mult); await wait(150); },
+    walk: async (id, n, cb) => { const d = n < 0 ? -1 : 1; for (let j = 0; j < Math.abs(n); j++) { if (!ok()) return; const a = jkTAt(pos[id]); pos[id] += d; await move(M(id), a, jkTAt(pos[id]), hop * .8); const h = svg.querySelector(`[data-h="${((pos[id]) % JKT_N + JKT_N) % JKT_N}"]`); if (h) { h.setAttribute('fill', JKM[id]); h.setAttribute('fill-opacity', '.5'); } await wait(hop * .2); if (cb) cb(((pos[id]) % JKT_N + JKT_N) % JKT_N); } await wait(hop * .5); },
+    reset: async (id, p) => { await fade(M(id), 0, 300); clear(); pos[id] = p; const [x, y] = jkTAt(p); M(id).setAttribute('transform', `translate(${x} ${y})`); await fade(M(id), 1, 350); await wait(hop * .4); },
+    kill: id => { const a = jkTAt(pos[id]); pos[id] = 'c'; move(M(id), a, JKT_C, hop).then(() => fade(M(id), 0, 350)); },
+    hide: id => fade(M(id), 0, 350),
+  };
+  const run = {
+    ace: async () => { k.cap('<b>Choice 1</b>: bring a marble <b>out</b> onto your start hole.'); await k.go('a', JKT_ST); await wait(hop); k.cap('<b>Choice 2</b>: move a marble <b>1</b>.'); await k.reset('a', JKT_ST); await k.walk('a', 1); await wait(hop); k.cap('<b>Choice 3</b>: move a marble <b>11</b>.'); await k.reset('a', JKT_ST); await k.walk('a', 11); },
+    out: async () => { k.cap('Bring a marble <b>out</b> onto your start hole.'); await k.go('a', JKT_ST, 1.8); },
+    move: async () => { k.cap(`Move one of your marbles <b>${f.n}</b> holes forward.`); await k.walk('a', f.n); },
+    back: async () => { k.cap('Move a marble <b>4 backwards</b>.'); await k.walk('a', -4); k.cap('From your start hole this is the <b>shortcut</b>: the marble is now 2 holes behind your home entry.'); await wait(hop * 3); },
+    any: async () => { const w = {a: 'your own', y: 'your teammate\u2019s', b: 'an opponent\u2019s', g: 'another opponent\u2019s'}; for (const id of ['a', 'y', 'b', 'g']) { if (!ok()) return; k.cap(`The 5 can move <b>any marble</b>: ${w[id]}.`); k.ring(id, 1); await wait(hop * 1.4); k.ring(id, 0); } k.cap('Here: the <b>blue opponent</b> moves 5\u2026'); k.ring('b', 1); await k.walk('b', 5); k.ring('b', 0); k.cap('\u2026lands on green and <b>knocks it out</b>.'); k.kill('g'); await wait(hop * 2.2); clear(); k.cap('It can move <b>your own</b> or your teammate\u2019s too, even into home. Never an opponent into theirs.'); await k.walk('a', 5); },
+    seven: async () => { k.cap('<b>Choice 1</b>: move one marble <b>7</b>.'); await k.walk('a', 7); await wait(hop * .6); await k.reset('a', JKT_ST); k.cap('<b>Choice 2</b>: <b>split</b> the 7 between two of your marbles in the same turn: 3\u2026'); await k.walk('a', 3); k.cap('\u2026and 4.'); await k.walk('a2', 4); },
+    swap: async () => { k.cap('<b>Swap</b> places with another player\u2019s marble.'); k.go('b', JKT_ST, 2); await k.go('a', 3, 2); k.cap('A marble on its own start hole, or in a home, can\u2019t be swapped.'); await wait(hop * 2.4); },
+    ten: async () => { k.cap('<b>Choice 1</b>: move one of your marbles <b>10</b>.'); await k.walk('a', 10); await wait(hop * .6); await k.hide('a'); clear(); k.cap('<b>Choice 2</b>: <b>skip</b>. Turn order: you, <b>Blue</b>, Yellow, Green.'); await fade(svg.querySelector('.jkturn'), 1, 400); await wait(hop * 1.6); k.cap('Blue is struck out\u2026'); await fade(svg.querySelector('.jktsl'), 1, 350); await fade(svg.querySelector('.jktb'), .35, 350); await wait(hop * .8); k.cap('\u2026and the turn <b>jumps over Blue</b> to Yellow.'); await fade(svg.querySelector('.jktj'), 1, 250); const p = svg.querySelector('.jktp'); await tw(hop * 1.6, (e, q) => { p.setAttribute('cx', 34 + 22 * e); p.setAttribute('cy', 67 - Math.sin(Math.PI * q) * 12); }); },
+    discard: async () => { k.cap('The <b>next player throws away</b> one card without playing it.'); const t = svg.querySelector('.jktoss'); t.setAttribute('opacity', 1); await wait(hop); await tw(hop * 1.8, e => { t.setAttribute('transform', `translate(${30 * e} ${-30 * e}) rotate(${40 * e} 50 65)`); t.setAttribute('opacity', 1 - e); }); await wait(hop); },
+    king: async () => { k.hide('b'); k.cap('<b>Choice 1</b>: bring a marble <b>out</b>.'); await k.go('a', JKT_ST); await wait(hop); k.cap('<b>Choice 2</b>: move <b>13</b> and <b>knock out</b> every marble it passes.'); await k.reset('a', JKT_ST); await k.reset('b', (JKT_ST + 4) % JKT_N); await k.walk('a', 13, p => { if (p === (JKT_ST + 4) % JKT_N) k.kill('b'); }); },
+  }[f.g];
+  return (async () => {
+    const still = svg.querySelector('.jks'), play = svg.querySelector('.jkp');
+    if (!play || !run) return;
+    fade(still, 0, 400); await fade(play, 1, 400);
+    try { await run(); } catch (e) { /* stopped */ }
+    if (!ok()) { still.setAttribute('opacity', 1); play.setAttribute('opacity', 0); return; }
+    await wait(hop * 1.4);
+    fade(play, 0, 400); await fade(still, 1, 400);
+  })();
 }
 
-// ---- sounds, made in the browser (no files)
-const JKS = {ctx: null, on: (() => { try { return localStorage.getItem('jk.sound') !== '0'; } catch (e) { return true; } })()};
-function jkAudio() { if (!JKS.on) return null; try { JKS.ctx = JKS.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (JKS.ctx.state === 'suspended') JKS.ctx.resume(); return JKS.ctx; } catch (e) { return null; } }
-function jkTone(f, dur, type = 'sine', vol = .15, f2) {
-  const a = jkAudio(); if (!a) return;
+// ---- sounds, made in the browser (no files): game sounds and notification sounds are switched separately
+const JKS = {ctx: null, on: jkLs('jk.sound', '1') !== '0'};
+function jkAudio(force) { if (!JKS.on && !force) return null; try { JKS.ctx = JKS.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (JKS.ctx.state === 'suspended') JKS.ctx.resume(); return JKS.ctx; } catch (e) { return null; } }
+function jkTone(f, dur, type = 'sine', vol = .15, f2, force) {
+  const a = jkAudio(force); if (!a) return;
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
@@ -1483,157 +1678,261 @@ const jkSnd = {
   home: () => [660, 880, 1320].forEach((f, i) => setTimeout(() => jkTone(f, .25, 'sine', .12), i * 90)),
   card: () => jkNoise(.18, .2, 3000),
   out: () => jkTone(420, .15, 'triangle', .15, 840),
+  tick: () => jkTone(1500, .04, 'square', .05),
+  msg: () => { if (JKC.notif) { jkTone(880, .12, 'sine', .1, null, true); setTimeout(() => jkTone(1320, .16, 'sine', .08, null, true), 110); } },
+  ring: () => { if (JKC.notif) [0, 420, 1400, 1820].forEach(d => setTimeout(() => jkTone(1046, .3, 'sine', .1, 990, true), d)); },
 };
 
 // ---- a game
 function viewJk(v, gid) {
   document.title = 'Jackaroo';
   let ws = null, closed = false, retry = 0, G = null, V = null, me = null, opts = [], explain = {}, selCard = null, selMarble = null, advice = null;
-  let queue = [], busy = false, chatOpen = false, unread = 0, bubbles = {}, sent = false;
-  v.innerHTML = `<div class="jk2">
-    <div class="jk-stage">
-      <div class="jk-board" id="jkb"><svg id="jboard" viewBox="0 0 1000 1000" role="img" aria-label="Jackaroo board"></svg><div class="jk-ov" id="jov"></div></div>
-      <div id="jhand"></div><div id="jopts"></div>
-      <div class="jk-bar"><div class="jk-emo" id="jemo"></div><button class="btn" id="jchatbtn">💬 Chat <span class="nbadge" id="jun" hidden></span></button>
-        <button class="btn sm" id="jsound" title="Sound effects">${JKS.on ? '🔊' : '🔇'}</button></div>
+  let queue = [], busy = false, chatOpen = false, unread = 0, bubbles = {}, sent = false, scope = 'team', bigVid = null, playTok = 0, lastTick = -1;
+  v.innerHTML = `<div class="jk3">
+    <div class="jk-main">
+      <div class="jk-top" id="jtop"></div>
+      <div class="jk-board" id="jkb"><svg id="jboard" viewBox="0 0 1000 1000" role="img" aria-label="Jackaroo board"></svg><div class="jk-ov" id="jov"></div><div class="jk-shower" id="jshower" aria-hidden="true"></div></div>
+      <div class="jk-bar"><div class="jk-emo" id="jemo"></div><button class="btn" id="jchatbtn" aria-label="Chat">💬 Chat <span class="jun" id="jun" hidden></span></button></div>
+      <div id="jvids" class="jk-vids"></div>
+      <div id="jinfo"></div><div id="jlog"></div>
     </div>
-    <aside class="jk-side"><div id="jinfo"></div><div id="jlearnbox"></div><div id="jlog"></div></aside>
-    <div class="jk-drawer" id="jdrawer" hidden><div class="row" style="justify-content:space-between"><b>💬 Chat</b><button class="btn sm" id="jchatclose" aria-label="Close chat">✕</button></div><div id="chatbox"></div></div>
+    <aside class="jk-side">
+      <div id="jlearnbox"></div>
+      <section class="card jk-cards" aria-label="Your cards"><div class="row jk-cardshead"><b>Your cards</b>
+        <span class="row" style="gap:8px"><button class="btn sm" id="jstyle" title="Switch card colours">${JKC.style === 'dark' ? 'Dark cards' : 'Light cards'}</button>
+        <button class="jsw" id="janim" role="switch" aria-checked="${JKC.anim}"><span>Animations</span><i></i></button></span></div>
+        <div id="jhand"></div><div class="small jcap" id="jcap" aria-live="polite"></div><div id="jopts"></div></section>
+      <div class="jk-chat" id="jchatwrap" hidden><div id="chatbox"></div></div>
+    </aside>
     <div id="jaudio" hidden></div></div>`;
   const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const teamOf = s => G ? G.teams.findIndex(t => t.includes(s)) : -1;
+  const teamGame = () => G && me != null && G.teams[teamOf(me)].length > 1;
   const comms = makeComms({
     send, who: 'Another player', savedNote: 'Messages are saved with the game.',
     canChat: () => G && me != null, readOnly: () => me == null, canCall: () => false,
-    other: () => null, uploadQuery: () => 'jk=' + encodeURIComponent(gid), floatEl: () => $('#jdrawer') || document.body,
+    other: () => null, uploadQuery: () => 'jk=' + encodeURIComponent(gid), floatEl: () => $('#jchatwrap') || document.body,
+    chatExtra: () => ({scope: teamGame() ? scope : 'all'}),
+    headExtra: () => `<span class="jscopeseg" id="jscopeseg"></span><span class="jchatcall" id="jchatcall"></span><button class="btn sm" id="jchatclose" aria-label="Close chat">✕</button>`,
+    onSetup: () => { drawChatHead(); const c = $('#jchatclose'); if (c) c.onclick = () => setChat(false); },
   });
-  const EMO = ['👋', '👍', '😂', '😮', '🔥', '😅', '🎉', '🙏', 'GG'];
-  $('#jemo').innerHTML = EMO.map(e => `<button class="jemo" data-e="${e}">${e}</button>`).join('');
-  $('#jemo').onclick = e => { const b = e.target.closest('[data-e]'); if (b && me != null) send({t: 'chat', kind: 'text', text: b.dataset.e}); };
-  const setChat = o => { chatOpen = o; $('#jdrawer').hidden = !o; if (o) { unread = 0; comms.refresh(); const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight; } $('#jun').hidden = !unread; $('#jun').textContent = unread; };
-  $('#jchatbtn').onclick = () => setChat(!chatOpen); $('#jchatclose').onclick = () => setChat(false);
-  $('#jsound').onclick = () => { JKS.on = !JKS.on; try { localStorage.setItem('jk.sound', JKS.on ? '1' : '0'); } catch (e) { /* ignore */ } $('#jsound').textContent = JKS.on ? '🔊' : '🔇'; if (JKS.on) jkSnd.step(); };
+  function drawChatHead() {
+    const seg = $('#jscopeseg');
+    if (seg) {
+      seg.innerHTML = teamGame() ? `<span class="seg mini"><button class="${scope === 'team' ? 'on' : ''}" data-sc="team" aria-pressed="${scope === 'team'}">Team</button><button class="${scope === 'all' ? 'on' : ''}" data-sc="all" aria-pressed="${scope === 'all'}">Everyone</button></span>` : '';
+      seg.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { scope = b.dataset.sc; drawChatHead(); const i = $('#chatin'); if (i) { i.placeholder = scope === 'team' ? 'Message to your team…' : 'Message to everyone…'; i.focus(); } });
+      const i = $('#chatin'); if (i) i.placeholder = teamGame() && scope === 'team' ? 'Message to your team…' : 'Message to everyone…';
+    }
+    const cc = $('#jchatcall'); if (cc) { cc.innerHTML = callButtons(); bindCall(cc); }
+  }
+  const EMO = ['👋', '👍', '😂', '😮', '🔥', '😅', '🎉', '🙏', '💪', 'GG'];
+  $('#jemo').innerHTML = EMO.map(e => `<button class="jemo" data-e="${e}" aria-label="Send ${e} to the table">${e}</button>`).join('');
+  $('#jemo').onclick = e => { const b = e.target.closest('[data-e]'); if (b && me != null) { send({t: 'emo', e: b.dataset.e}); } };
+  const setChat = o => {
+    chatOpen = o; $('#jchatwrap').hidden = !o; $('#jchatbtn').classList.toggle('on', o);
+    if (o) { unread = 0; comms.refresh(); drawChatHead(); const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight; if (innerWidth <= 900) $('#jchatwrap').scrollIntoView({block: 'nearest'}); }
+    $('#jun').hidden = !unread; $('#jun').textContent = unread;
+  };
+  $('#jchatbtn').onclick = () => setChat(!chatOpen);
+  $('#jstyle').onclick = () => { JKC.style = JKC.style === 'dark' ? 'light' : 'dark'; jkLsSet('jk.cardstyle', JKC.style); $('#jstyle').textContent = JKC.style === 'dark' ? 'Dark cards' : 'Light cards'; draw(); };
+  $('#janim').onclick = () => { JKC.anim = !JKC.anim; jkLsSet('jk.anim', JKC.anim ? '1' : '0'); $('#janim').setAttribute('aria-checked', JKC.anim); playTok++; drawHand(); };
 
-  // ---- geometry: a cross (one arm per player), your arm at the bottom
+  // ---- settings strip on top: game sounds, notification sounds, auto play
+  function drawTop() {
+    const box = $('#jtop'); if (!box) return;
+    const auto = G && me != null && G.auto ? G.auto[me] : null, live = G && G.status === 'active' && me != null;
+    box.innerHTML = `<button class="jsw" id="jsnd" role="switch" aria-checked="${JKS.on}"><span>🔊 Game sounds</span><i></i></button>
+      <button class="jsw" id="jnot" role="switch" aria-checked="${JKC.notif}"><span>🔔 Notifications</span><i></i></button>
+      ${live ? `<button class="jsw" id="jauto" role="switch" aria-checked="${!!auto}" title="Let the computer play your turns while you watch"><span>🤖 Auto play${auto === 'away' ? ' (you were away)' : ''}</span><i></i></button>` : ''}`;
+    $('#jsnd').onclick = () => { JKS.on = !JKS.on; jkLsSet('jk.sound', JKS.on ? '1' : '0'); if (JKS.on) jkSnd.step(); drawTop(); };
+    $('#jnot').onclick = () => { JKC.notif = !JKC.notif; jkLsSet('jk.notif', JKC.notif ? '1' : '0'); if (JKC.notif) jkSnd.msg(); drawTop(); };
+    const a = $('#jauto'); if (a) a.onclick = () => send({t: 'auto', on: !auto});
+  }
+
+  // ---- geometry: a cross (one arm per player) reaching the edges, your arm at the bottom.
+  // Each arm: side A (7 holes, outward), tip (5), side B (7, inward). Home entry = tip centre, then the gap hole,
+  // then the start hole on the tip's corner. Pictures and waiting marbles sit far out in the corners,
+  // and the cards each player plays land between the arms in front of them.
   function geo() {
     const n = G ? G.seats.length : 4, mine = me == null ? 0 : me;
-    const t = Math.tan(Math.PI / n), D = 3;
-    const r0f = n === 2 ? 1.6 : D / t, s = Math.min(58, 470 / (r0f + 9)), d = D * s, r0 = r0f * s;
-    const ang = p => Math.PI / 2 + 2 * Math.PI * (((p - mine) % n + n) % n) / n;
-    const at = (a, r, vv) => [500 + r * Math.cos(a) - vv * Math.sin(a), 500 + r * Math.sin(a) + vv * Math.cos(a)];
-    const local = (p, k) => {
-      const a = ang(p);
-      if (k <= 6) return at(a, r0 + s * (0.6 + k), -d);
-      if (k <= 11) return at(a, r0 + s * 7.6, -d + (k - 7) * d / 2);
-      return at(a, r0 + s * (6.6 - (k - 12)), d);
-    };
-    const hole = i => { const N = n * 19, j = ((i + 9) % N + N) % N; return local(Math.floor(j / 19), j % 19); };
-    const safe = (p, k) => at(ang(p), r0 + s * (6.5 - k), 0);
-    const corner = (p, r) => at(ang(p) + Math.PI / n, r, 0);
-    const grave = (p, k) => { const [cx, cy] = corner(p, r0 + 4.9 * s); const a = ang(p) + Math.PI / n; const dx = (k % 2 - .5) * s * 1.15, dy = (Math.floor(k / 2) - .5) * s * 1.15;
-      return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
-    const avatarAt = p => corner(p, r0 + 8.2 * s);
-    return {n, s, d, r0, ang, hole, safe, grave, avatarAt, mr: s * 0.44};
+    const th = 2 * Math.PI / n, r0 = n === 2 ? 1 : 2 / Math.tan(th / 2) + 1;
+    const s = Math.min(57, 488 / (r0 + 7.55));
+    const ang = p => Math.PI / 2 - th * (((p - mine) % n + n) % n);
+    const uv = (p, u, w) => { const a = ang(p), A = [Math.cos(a), Math.sin(a)], P = [Math.sin(a), -Math.cos(a)]; return [500 + s * (u * A[0] + w * P[0]), 500 + s * (u * A[1] + w * P[1])]; };
+    const local = (p, k) => k <= 6 ? uv(p, r0 + k, -2) : k <= 11 ? uv(p, r0 + 7, -2 + (k - 7)) : uv(p, r0 + 6 - (k - 12), 2);
+    const hole = i => { const N = n * 19, j = ((i + 11) % N + N) % N; return local(Math.floor(j / 19), j % 19); };
+    const safe = (p, k) => uv(p, r0 + 6 - k, 0);
+    const P = {2: {av: 7.7, ca: 4.05, cw: 2.5}, 4: {av: 12.55, ca: 6.75, cw: 2.95}, 6: {av: 10.7, ca: 8.1, cw: 1.85}}[n] || {av: 12, ca: 7, cw: 2};
+    const polar = (p, R) => { const b = ang(p) - th / 2; return [500 + s * R * Math.cos(b), 500 + s * R * Math.sin(b)]; };
+    const avatarAt = p => polar(p, P.av);
+    const grave = (p, k) => { const [ax, ay] = avatarAt(p), b = ax < 500 ? 0 : Math.PI, o = [-.6, -.2, .2, .6][k] * (ax < 500 ? 1 : -1); return [ax + Math.cos(b + o) * 2.05 * s, ay + Math.sin(b + o) * 2.05 * s]; };
+    const slot = p => { const [x, y] = polar(p, P.ca); return {x, y, w: P.cw * s, rot: (((p - mine) % n + n) % n) % 2 ? -5 : 5}; };
+    return {n, s, r0, ang, uv, hole, safe, grave, avatarAt, slot, mr: s * 0.42, hr: s * 0.34};
   }
   const posXY = (gm, pos, m) => { const p = pos[m], o = Math.floor(m / 4); return p < 0 ? gm.grave(o, m % 4) : p >= 1000 ? gm.safe(o, p - 1000) : gm.hole(p); };
+  function stepsFor(gm, pos, m, steps) {
+    const p = pos[m], o = Math.floor(m / 4), N = gm.n * 19, out = [];
+    if (p >= 1000) { for (let j = 1; j <= steps; j++) out.push(gm.safe(o, p - 1000 + j)); return out; }
+    if (steps < 0) { for (let j = 1; j <= -steps; j++) out.push(gm.hole(((p - j) % N + N) % N)); return out; }
+    let r = ((p - o * 19) % N + N) % N; if (r === N - 1) r = -1;
+    const E = N - 2;
+    for (let j = 1; j <= steps; j++) { const q = r + j; out.push(q <= E ? gm.hole(((o * 19 + q) % N + N) % N) : gm.safe(o, q - E - 1)); }
+    return out;
+  }
+  // the path of a move, for the grey preview dots
+  function pathOf(gm, o) {
+    if (!V) return [];
+    if (o.kind === 'move' || o.kind === 'split') {
+      if (o.other && o.to < 1000) { const N = gm.n * 19, p = V.pos[o.m], out = []; for (let j = 1; j <= o.steps; j++) out.push(gm.hole((p + j) % N)); return out; }
+      const a = stepsFor(gm, V.pos, o.m, o.steps);
+      if (o.kind === 'split') { const t = V.pos.slice(); t[o.m] = o.to; return a.concat(stepsFor(gm, t, o.m2, o.steps2)); }
+      return a;
+    }
+    if (o.kind === 'out') return [gm.hole(Math.floor(o.m / 4) * 19)];
+    if (o.kind === 'swap') return [posXY(gm, V.pos, o.o)];
+    return [];
+  }
 
-  // ---- drawing the board (holes, marbles, highlights)
+  // ---- the board: wood cross, holes, home columns, start holes, marbles, preview dots
   function drawBoard() {
     const svg = $('#jboard'); if (!svg || !G) return;
     const gm = geo(), C = G.colors, n = gm.n, s = gm.s;
-    const live = V && V.turn === me ? opts.filter(o => selCard === null || o.card === selCard) : [];
+    const live = V && V.turn === me && !sent ? opts.filter(o => selCard === null || o.card === selCard) : [];
     const pickable = new Set(), targets = new Map();
     for (const o of live) {
+      if (selCard === null) continue;
       if (selMarble === null) { if (o.m != null) pickable.add(o.m); }
       else if (o.m === selMarble) { if (o.kind === 'swap') pickable.add(o.o); else if (o.kind === 'split') pickable.add(o.m2); if (o.to != null) targets.set(o.to, o); }
     }
-    let h = `<defs>${C.map((c, i) => `<radialGradient id="mg${i}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".8"/></radialGradient>`).join('')}
+    let h = `<defs>${C.map((c, i) => `<radialGradient id="mg${i}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".85"/></radialGradient>`).join('')}
       <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9c48f"/><stop offset=".5" stop-color="#d9ab6c"/><stop offset="1" stop-color="#c8955a"/></linearGradient>
       <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".45"/></filter></defs>`;
-    h += `<g filter="url(#sh)">`;
+    h += '<g filter="url(#sh)">';
+    for (let p = 0; p < n; p++) { const c = [gm.uv(p, gm.r0 - .6, -2.65), gm.uv(p, gm.r0 + 7.62, -2.65), gm.uv(p, gm.r0 + 7.62, 2.65), gm.uv(p, gm.r0 - .6, 2.65)]; h += `<polygon points="${c.map(q => q.join(',')).join(' ')}" fill="url(#wood)" stroke="url(#wood)" stroke-width="${s * .5}" stroke-linejoin="round"/>`; }
+    h += `<circle cx="500" cy="500" r="${s * (gm.r0 + (n === 2 ? 1.6 : 0.9))}" fill="url(#wood)"/></g>`;
     for (let p = 0; p < n; p++) {
-      const deg = gm.ang(p) * 180 / Math.PI - 90, w = 2 * gm.d + 1.9 * s;
-      h += `<rect x="${500 - w / 2}" y="500" width="${w}" height="${gm.r0 + 8.5 * s}" rx="${s * 1.1}" fill="url(#wood)" transform="rotate(${deg} 500 500)"/>`;
-    }
-    h += `<circle cx="500" cy="500" r="${gm.r0 + gm.d * (n === 2 ? 1.2 : 1.25)}" fill="url(#wood)"/></g>`;
-    for (let p = 0; p < n; p++) {                    // each player's coloured lane and graveyard
       const [x0, y0] = gm.safe(p, 0), [x3, y3] = gm.safe(p, 3);
-      h += `<line x1="${x0}" y1="${y0}" x2="${x3}" y2="${y3}" stroke="${C[p]}" stroke-opacity=".35" stroke-width="${s * 1.1}" stroke-linecap="round"/>`;
-      for (let k = 0; k < 4; k++) { const [x, y] = gm.safe(p, k); h += `<circle cx="${x}" cy="${y}" r="${gm.mr * 1.05}" fill="#6b4422" stroke="${C[p]}" stroke-width="3"/>`; }
-      for (let k = 0; k < 4; k++) { const [x, y] = gm.grave(p, k); h += `<circle cx="${x}" cy="${y}" r="${gm.mr * 1.05}" fill="#3d2513" stroke="${C[p]}" stroke-width="2.5" stroke-opacity=".7"/>`; }
+      h += `<line x1="${x0}" y1="${y0}" x2="${x3}" y2="${y3}" stroke="${C[p]}" stroke-opacity=".3" stroke-width="${s * .95}" stroke-linecap="round"/>`;
+      for (let k = 0; k < 4; k++) { const [x, y] = gm.safe(p, k); h += `<circle cx="${x}" cy="${y}" r="${gm.hr * 1.15}" fill="#6b4422" stroke="${C[p]}" stroke-width="${s * .09}"/>`; }
+      for (let k = 0; k < 4; k++) { const [x, y] = gm.grave(p, k); h += `<circle cx="${x}" cy="${y}" r="${gm.mr * .95}" fill="#0005" stroke="${C[p]}" stroke-width="2" stroke-opacity=".5"/>`; }
     }
     for (let i = 0; i < n * 19; i++) {
-      const [x, y] = gm.hole(i), base = i % 19 === 0 ? i / 19 : -1;
-      h += `<circle cx="${x}" cy="${y}" r="${gm.mr * 1.02}" fill="#6b4422" ${base >= 0 ? `stroke="${C[base]}" stroke-width="5"` : 'stroke="#4a2d16" stroke-width="1.5"'}/>`;
-      if (base >= 0) h += `<circle cx="${x}" cy="${y}" r="${gm.mr * .3}" fill="${C[base]}" opacity=".6"/>`;
+      const [x, y] = gm.hole(i), st = i % 19 === 0 ? i / 19 : -1;
+      h += `<circle cx="${x}" cy="${y}" r="${gm.hr * 1.15}" fill="#6b4422" ${st >= 0 ? `stroke="${C[st]}" stroke-width="${s * .14}"` : 'stroke="#4a2d16" stroke-width="1.5"'}/>`;
+      if (st >= 0) h += `<circle cx="${x}" cy="${y}" r="${gm.hr * .4}" fill="${C[st]}" opacity=".7"/>`;
     }
+    // move preview: grey dots along the way, a ring where it lands
+    if (selMarble !== null && live.some(o => o.m === selMarble && o.kind !== 'swap' && o.kind !== 'split')) pickable.add(selMarble);   // tap it again to play
+    const pv = selMarble !== null ? live.filter(o => o.m === selMarble) : [];
+    const dots = new Set();
+    for (const o of pv) for (const [x, y] of pathOf(gm, o)) { const key = Math.round(x) + ',' + Math.round(y); if (!dots.has(key)) { dots.add(key); h += `<circle cx="${x}" cy="${y}" r="${gm.hr * .55}" fill="#9aa0a6" opacity=".9" pointer-events="none"/>`; } }
     for (const [to] of targets) {
       const [x, y] = to >= 1000 ? gm.safe(Math.floor(selMarble / 4), to - 1000) : gm.hole(to);
-      h += `<circle class="jtgt" data-to="${to}" cx="${x}" cy="${y}" r="${gm.mr + 7}" fill="#ffffff22" stroke="#fff" stroke-width="4" stroke-dasharray="7 5"/>`;
+      h += `<circle class="jtgt" data-to="${to}" cx="${x}" cy="${y}" r="${gm.mr + 6}" fill="#ffffff22" stroke="#fff" stroke-width="4" stroke-dasharray="7 5"/>`;
     }
     if (V) V.pos.forEach((p, m) => {
       const [x, y] = posXY(gm, V.pos, m), o = Math.floor(m / 4), can = pickable.has(m);
       h += `<g class="jm${can ? ' can' : ''}${selMarble === m ? ' on' : ''}" id="jm${m}" data-m="${m}" style="transform:translate(${x}px,${y}px)" ${can ? `role="button" tabindex="0" aria-label="${G.color_names[o]} marble ${m % 4 + 1}"` : ''}>
-        ${can ? `<circle r="${gm.mr + 7}" fill="none" stroke="#fff" stroke-width="3.5" class="pulse"/>` : ''}
+        ${can ? `<circle r="${gm.mr + 6}" fill="none" stroke="#fff" stroke-width="3.5" class="pulse"/>` : ''}
         <circle r="${gm.mr}" fill="url(#mg${o})" stroke="#000" stroke-opacity=".45" stroke-width="1.5"/>
-        <text y="${gm.mr * .36}" text-anchor="middle" font-size="${gm.mr * 1.05}" font-weight="900" fill="#fff" stroke="#000" stroke-width="${gm.mr * .12}" paint-order="stroke">${m % 4 + 1}</text></g>`;
+        <text y="${gm.mr * .37}" text-anchor="middle" font-size="${gm.mr * 1.05}" font-weight="900" fill="#fff" stroke="#000" stroke-width="${gm.mr * .12}" paint-order="stroke">${m % 4 + 1}</text></g>`;
     });
-    h += `<g id="jfx"></g>`;
+    h += '<g id="jfx"></g>';
     svg.innerHTML = h;
     svg.querySelectorAll('.jm.can').forEach(el => { el.onclick = () => pickMarble(+el.dataset.m); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickMarble(+el.dataset.m); } }; });
     svg.querySelectorAll('.jtgt').forEach(el => el.onclick = () => { const o = targets.get(+el.dataset.to); if (o) playOpt(o); });
   }
 
-  // ---- overlay: players round the board (picture or video, calls), the cards in the middle
+  // ---- overlay: pictures with the turn clock, played cards between the arms, and the middle (deck, pointer, burned, score)
   const pct = ([x, y]) => `left:${x / 10}%;top:${y / 10}%`;
-  function pileSlot(gm, seat) {
-    const n = gm.n, i = ((seat - (me || 0)) % n + n) % n, w = n === 6 ? 10.5 : 12;
-    const x = 50 + (i - (n - 1) / 2) * w * 0.76, y = 50 + (i % 2 ? -1 : 1) * w * 0.16;
-    return {x, y, rot: (i % 2 ? -8 : 8) + (i - (n - 1) / 2) * 2, w};
-  }
+  const tintOf = s => (G.tints || [])[teamOf(s)] || '#555';
+  const shortName = s => { const p = G.seats[s]; const t = p.bot ? G.color_names[s] : p.empty ? 'Free' : (p.name || ''); return t.length > 9 ? t.slice(0, 8) + '…' : t; };
   function drawOverlay() {
     const ov = $('#jov'); if (!ov || !G) return;
     const gm = geo();
     let h = '';
     G.seats.forEach((p, s) => {
-      const [x, y] = gm.avatarAt(s), inCall = G.call && G.call[s], vid = callState.remote[s] && callState.remote[s].video;
-      const mine = s === me, turn = V && V.turn === s && G.status === 'active';
-      const face = (mine && callState.video) || vid ? `<video id="jv${s}" autoplay playsinline muted></video>`
-        : p.bot ? '<span class="jav-bot">🤖</span>' : p.empty ? '<span class="jav-bot">＋</span>' : avatar(p, 64);
-      const tools = mine && G.status !== 'finished' && G.status !== 'aborted' ? `<div class="jav-tools">${callState.on
-          ? `<button class="jcallb on" id="jmic" title="${callState.muted ? 'Unmute' : 'Mute'}">${callState.muted ? '🔇' : '🎙'}</button><button class="jcallb end" id="jhang" title="Leave the call">📞</button>`
-          : `<button class="jcallb" id="jvoice" title="Join the voice chat">🎙</button><button class="jcallb" id="jvideo" title="Join the video chat">📹</button>`}</div>`
-        : inCall ? `<div class="jav-tools"><span class="jcallb on" title="In the ${inCall} chat">${inCall === 'video' ? '📹' : '🎙'}</span></div>` : '';
+      const [x, y] = gm.avatarAt(s), inCall = G.call && G.call[s];
+      const mine = s === me, turn = V && V.turn === s && G.status === 'active', auto = G.auto && G.auto[s];
+      const face = p.bot ? '<span class="jav-bot">🤖</span>' : p.empty ? '<span class="jav-bot">＋</span>' : avatar(p, 64);
+      const tools = mine && (G.status === 'active' || G.status === 'waiting') ? `<div class="jav-tools">${callButtons()}</div>` : '';
       const bub = bubbles[s] && Date.now() - bubbles[s].at < 5000 ? `<div class="jbub">${esc(bubbles[s].text)}</div>` : '';
-      const cards = V && G.status === 'active' ? `<span class="jav-cards" title="cards in hand">🂠 ${V.hand_sizes[s]}</span>` : '';
       h += `<div class="jav${turn ? ' turn' : ''}${mine ? ' me' : ''}" style="${pct([x, y])};--c:${G.colors[s]}" data-seat="${s}">
-        ${bub}<div class="jav-pic">${face}</div><div class="jav-name">${esc(p.bot ? G.color_names[s] + ' bot' : p.empty ? 'Free seat' : p.name || '')}${p.away ? ' ⚠' : ''}</div>${cards}${tools}</div>`;
+        ${bub}<div class="jav-ring" id="jring${s}"><div class="jav-pic">${face}</div></div>
+        ${turn && G.turn_until ? `<span class="jsecs" id="jsecs">${Math.max(0, Math.round((G.turn_until - Date.now()) / 1000))}s</span>` : ''}
+        <div class="jav-name">${esc(p.bot ? G.color_names[s] + ' bot' : p.empty ? 'Free seat' : p.name || '')}${p.away ? ' ⚠' : ''}</div>
+        <div class="jav-badges">${V && G.status === 'active' ? `<span title="cards in hand">🂠${V.hand_sizes[s]}</span>` : ''}${auto ? '<span title="auto play">🤖 auto</span>' : ''}${inCall ? `<span title="in the call">${inCall === 'video' ? '📹' : '🎙'}</span>` : ''}</div>${tools}</div>`;
     });
     if (V) G.seats.forEach((p, s) => {
       const c = V.lastc && V.lastc[s]; if (!c) return;
-      const sl = pileSlot(gm, s), top = V.last && V.last.seat === s;
-      h += `<div class="jpile${top ? ' jnew' : ''}" id="jp${s}" style="left:${sl.x}%;top:${sl.y}%;width:${sl.w}%;--r:${sl.rot}deg;--c:${G.colors[s]}">${jkCardHtml(c, G.mode)}<span class="jpile-dot"></span></div>`;
+      const sl = gm.slot(s);
+      h += `<div class="jpile" id="jp${s}" style="left:${sl.x / 10}%;top:${sl.y / 10}%;width:${sl.w / 10}%;--r:${sl.rot}deg">${jkCardSvg(c, G.mode, {tint: tintOf(s), band: shortName(s), bandColor: G.colors[s]})}</div>`;
     });
-    if (G.status === 'finished' || G.status === 'aborted') h += `<div class="jturn">${G.status === 'finished' && G.winner != null && G.winner >= 0 ? '🏆 Game over · Team ' + esc(jkTeamName(G, G.winner)) + ' wins' : 'Game over'}</div>`;
-    if (V && G.status === 'active') h += `<div class="jturn">${sent ? 'Playing…' : V.turn === me ? 'Your turn' : esc(G.color_names[V.turn] || '') + "'s turn"} · ${V.deck_left} in deck</div>`;
+    if (V) {
+      const dw = gm.s * 1.55;
+      h += `<div class="jdeck" id="jdeck" style="left:${(500 - dw * .55) / 10}%;top:${(500 - dw * .45) / 10}%;width:${dw / 10}%"><div class="jdeck-stack">${jkBackSvg()}</div><b>${V.deck_left}</b></div>`;
+      if (V.burnt) h += `<div class="jburn" style="left:${(500 + dw * .75) / 10}%;top:${(500 - dw * .3) / 10}%;width:${dw * .75 / 10}%" title="${V.burnt} burned"><div>${jkBackSvg()}</div><span>${V.burnt}</span></div>`;
+      if (G.status === 'active' && V.turn != null) {
+        const [tx, ty] = gm.avatarAt(V.turn), a = Math.atan2(ty - 500, tx - 500) * 180 / Math.PI;
+        h += `<div class="jptr" id="jptr" style="left:${(500 - dw * .55) / 10}%;top:${(500 - dw * .45) / 10}%;--a:${a}deg;--len:${gm.s * 2.3 / 10}cqi"><i></i></div>`;
+      }
+      const score = G.teams.map((t, ti) => `<span><i style="background:${(G.tints || [])[ti]}"></i>${t.reduce((a, s2) => a + (V.home ? V.home[s2] : 0), 0)}/${4 * t.length}</span>`).join('');
+      h += `<div class="jscore" style="top:${(500 + gm.s * 2.25) / 10}%">${score}</div>`;
+    }
+    if (G.status === 'finished' || G.status === 'aborted') h += `<div class="jturn">${G.status === 'finished' && G.winner != null && G.winner >= 0 ? '🏆 Team ' + esc(jkTeamName(G, G.winner)) + ' wins' : 'Game over'}</div>`;
+    else if (G.status === 'waiting') h += '<div class="jturn">Waiting for players</div>';
     ov.innerHTML = h;
-    // live video into the picture circles
-    G.seats.forEach((p, s) => {
-      const el = $('#jv' + s); if (!el) return;
-      const st = s === me ? callState.stream : callState.remote[s] && callState.remote[s].stream;
-      if (st && el.srcObject !== st) el.srcObject = st;
-    });
-    const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
-    on('jvoice', () => joinCall(false)); on('jvideo', () => joinCall(true)); on('jhang', leaveCall);
-    on('jmic', () => { callState.muted = !callState.muted; if (callState.stream) callState.stream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; }); drawOverlay(); });
+    bindCall(ov);
+    clockTick();
+  }
+  function clockTick() {
+    if (!G || !V || G.status !== 'active') return;
+    const el = $('#jring' + V.turn); if (!el) return;
+    if (!G.turn_until) { el.style.setProperty('--p', '100%'); el.style.setProperty('--rc', '#30a46c'); return; }
+    const left = Math.max(0, G.turn_until - Date.now()), frac = left / (G.turn_ms || 90000), secs = Math.round(left / 1000);
+    el.style.setProperty('--p', (frac * 100).toFixed(1) + '%');
+    el.style.setProperty('--rc', secs <= 10 ? '#e5484d' : '#30a46c');
+    const b = $('#jsecs'); if (b) { b.textContent = secs + 's'; b.classList.toggle('low', secs <= 10); }
+    if (V.turn === me && secs <= 10 && secs > 0 && secs !== lastTick) { lastTick = secs; jkSnd.tick(); }
   }
 
-  // ---- table call: everyone in the call connects to everyone else (fine for up to 6)
+  // ---- table call: everyone in the call connects to everyone else; videos show in tiles below the chat bar
   const callState = {on: false, video: false, muted: false, stream: null, pcs: {}, remote: {}, ice: null};
+  function callButtons() {
+    if (me == null || !G || G.status === 'finished' || G.status === 'aborted') return '';
+    return callState.on
+      ? `<button class="jcallb on" data-call="mic" title="${callState.muted ? 'Unmute' : 'Mute'}" aria-label="${callState.muted ? 'Unmute' : 'Mute'}">${callState.muted ? '🔇' : '🎙'}</button>${callState.video ? '' : '<button class="jcallb" data-call="cam" title="Turn the camera on" aria-label="Turn the camera on">📹</button>'}<button class="jcallb end" data-call="hang" title="Leave the call" aria-label="Leave the call">📞</button>`
+      : '<button class="jcallb" data-call="voice" title="Join the voice chat" aria-label="Join the voice chat">🎙</button><button class="jcallb" data-call="video" title="Join the video chat" aria-label="Join the video chat">📹</button>';
+  }
+  function bindCall(root) {
+    root.querySelectorAll('[data-call]').forEach(b => b.onclick = () => {
+      const k = b.dataset.call;
+      if (k === 'voice') joinCall(false); else if (k === 'video') joinCall(true); else if (k === 'hang') leaveCall();
+      else if (k === 'cam') { leaveCall(); setTimeout(() => joinCall(true), 300); }
+      else if (k === 'mic') { callState.muted = !callState.muted; if (callState.stream) callState.stream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; }); callUi(); }
+    });
+  }
+  function callUi() { drawOverlay(); drawVids(); drawChatHead(); }
+  function drawVids() {
+    const box = $('#jvids'); if (!box || !G) return;
+    const tiles = [];
+    if (callState.on) tiles.push({s: me, stream: callState.stream, video: callState.video, mine: true});
+    Object.entries(callState.remote).forEach(([s, r]) => tiles.push({s: +s, stream: r.stream, video: r.video}));
+    if (!tiles.length) { box.innerHTML = ''; bigVid = null; return; }
+    if (bigVid != null && !tiles.some(t => t.s === bigVid)) bigVid = null;
+    const tile = (t, big) => `<div class="jvt${big ? ' big' : ''}${t.mine ? ' me' : ''}" style="--c:${G.colors[t.s]}">${t.video ? `<video data-vs="${t.s}" autoplay playsinline muted></video>` : `<div class="jvt-audio">${avatar(G.seats[t.s], 48)}<span>🎙 voice only</span></div>`}
+      <span class="jvt-name">${esc(t.mine ? 'You' : (G.seats[t.s].name || G.color_names[t.s]))}</span>
+      <button class="jvt-btn" data-big="${t.s}" aria-label="${big ? 'Shrink video' : 'Enlarge video'}" title="${big ? 'Shrink' : 'Enlarge'}">${big ? '⤡' : '⤢'}</button></div>`;
+    const missing = G.seats.filter((p, s) => !p.bot && !p.empty && !tiles.some(t => t.s === s)).map(p => `<div class="jvt empty"><span class="jvt-name">${esc(p.name || '')} · not in the call</span></div>`).join('');
+    box.innerHTML = `${bigVid != null ? tile(tiles.find(t => t.s === bigVid), true) : ''}<div class="jvt-row">${tiles.filter(t => t.s !== bigVid).map(t => tile(t, false)).join('')}${missing}</div>`;
+    box.querySelectorAll('video[data-vs]').forEach(el => { const t = tiles.find(x => x.s === +el.dataset.vs); if (t && el.srcObject !== t.stream) el.srcObject = t.stream; });
+    box.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { const s = +b.dataset.big; bigVid = bigVid === s ? null : s; drawVids(); });
+  }
   async function iceServers() { if (!callState.ice) { try { callState.ice = (await api('/api/rtc-config')).iceServers; } catch (e) { callState.ice = [{urls: 'stun:stun.l.google.com:19302'}]; } } return callState.ice; }
   async function joinCall(video) {
     if (callState.on || me == null) return;
     try {
-      callState.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}, video: video ? {width: {ideal: 480}, height: {ideal: 480}, facingMode: 'user'} : false});
+      callState.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}, video: video ? {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'} : false});
     } catch (e) {
       toast(`${video ? 'Camera' : 'Microphone'} not available (${e.name}). Allow it for this site in the browser's site settings${navigator.brave ? ', and in Brave check Autoplay too' : ''}.`, true);
       if (video) return joinCall(false);
@@ -1641,14 +1940,14 @@ function viewJk(v, gid) {
     }
     callState.on = true; callState.video = !!video && callState.stream.getVideoTracks().length > 0; callState.muted = false;
     send({t: 'rtc', data: {type: 'join', video: callState.video}});
-    drawOverlay();
+    callUi();
   }
   function leaveCall() {
     send({t: 'rtc', data: {type: 'leave'}});
     Object.keys(callState.pcs).forEach(dropPeer);
     if (callState.stream) callState.stream.getTracks().forEach(t => t.stop());
     Object.assign(callState, {on: false, video: false, stream: null});
-    drawOverlay();
+    callUi();
   }
   function dropPeer(s) {
     s = +s; const pc = callState.pcs[s]; if (pc) { try { pc.close(); } catch (e) { /* ignore */ } }
@@ -1664,13 +1963,13 @@ function viewJk(v, gid) {
     pc.onicecandidate = e => { if (e.candidate) send({t: 'rtc', data: {type: 'ice', to: s, c: e.candidate}}); };
     pc.ontrack = e => {
       const st = e.streams[0] || new MediaStream([e.track]);
-      callState.remote[s] = {stream: st, video: st.getVideoTracks().some(t => t.readyState === 'live')};
+      callState.remote[s] = {stream: st, video: st.getVideoTracks().some(t => t.readyState === 'live' && !t.muted)};
       let a = $('#ja' + s); if (!a) { a = document.createElement('audio'); a.id = 'ja' + s; a.autoplay = true; $('#jaudio').append(a); }
       a.srcObject = st; a.play().catch(() => {});
-      e.track.onunmute = () => { callState.remote[s].video = st.getVideoTracks().some(t => !t.muted); drawOverlay(); };
-      drawOverlay();
+      e.track.onunmute = () => { if (callState.remote[s]) callState.remote[s].video = st.getVideoTracks().some(t => !t.muted); drawVids(); };
+      drawVids(); drawOverlay();
     };
-    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) { dropPeer(s); drawOverlay(); } };
+    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) { dropPeer(s); drawVids(); } };
     return pc;
   }
   async function offerTo(s) {
@@ -1681,7 +1980,8 @@ function viewJk(v, gid) {
   async function onRtc(d) {
     const s = d.from;
     try {
-      if (d.type === 'leave') { dropPeer(s); drawOverlay(); return; }
+      if (d.type === 'leave') { dropPeer(s); drawVids(); return; }
+      if (d.type === 'join' && !callState.on) { jkSnd.ring(); toast(`${G && G.seats[s] ? G.seats[s].name || G.color_names[s] : 'Someone'} started a ${d.video ? 'video' : 'voice'} chat: tap 🎙 or 📹 to join`); return; }
       if (!callState.on) return;
       if (d.type === 'join') { send({t: 'rtc', data: {type: 'hello', to: s}}); if (me < s) await offerTo(s); }
       else if (d.type === 'hello') { if (me < s) await offerTo(s); }
@@ -1691,63 +1991,108 @@ function viewJk(v, gid) {
     } catch (e) { console.warn('call', e); }
   }
 
-  // ---- animations: the card flies in and flips, marbles hop hole by hole, knock-outs and homecomings
+  // ---- animations (game speed): the card slides out of the player's deck flipping (its back shows), lands in front
+  // of them and turns their team's colour; marbles hop hole by hole; knock-outs, homecomings, burns and deals
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  async function flyCard(gm, seat, card, fast) {
-    const ov = $('#jov'); if (!ov || !card) return;
-    const [ax, ay] = gm.avatarAt(seat), sl = pileSlot(gm, seat);
+  async function flyCard(gm, seat, card, opt = {}) {
+    const ov = $('#jov'); if (!ov) return;
+    const [ax, ay] = gm.avatarAt(seat), sl = opt.to || gm.slot(seat), D = opt.ms || JK_HOP * 2.7;
     const el = document.createElement('div');
-    el.className = 'jfly'; el.style.cssText = `left:${ax / 10}%;top:${ay / 10}%;width:${sl.w}%`;
-    el.innerHTML = jkCardHtml(card, G.mode);
+    el.className = 'jfly'; el.style.cssText = `left:${sl.x / 10}%;top:${sl.y / 10}%;width:${(opt.w || sl.w) / 10}%`;
+    el.innerHTML = `<div class="jfly-in"><div class="jfly-f">${card ? jkCardSvg(card, G.mode) : jkBackSvg()}</div><div class="jfly-b">${jkBackSvg()}</div></div>`;
     ov.append(el); jkSnd.card();
-    await sleep(30);
-    el.classList.add('go'); el.style.left = sl.x + '%'; el.style.top = sl.y + '%'; el.style.setProperty('--r', sl.rot + 'deg');
-    await sleep(fast ? 300 : 650);
+    const dx = (ax - sl.x) / 10, dy = (ay - sl.y) / 10, rot = sl.rot || 0;
+    el.animate([{transform: `translate(-50%,-50%) translate(${dx}cqi,${dy}cqi) scale(.45)`}, {transform: `translate(-50%,-50%) translate(${dx * .45}cqi,${dy * .45 - 5}cqi) scale(1.15) rotate(${rot / 2}deg)`, offset: .5}, {transform: `translate(-50%,-50%) rotate(${rot}deg)`}], {duration: D, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards'});
+    if (card) el.querySelector('.jfly-in').animate([{transform: 'rotateY(180deg)'}, {transform: 'rotateY(180deg)', offset: .15}, {transform: 'rotateY(0deg)'}], {duration: D * .85, easing: 'ease-in-out', fill: 'forwards'});
+    else el.querySelector('.jfly-in').style.transform = 'rotateY(180deg)';
+    await sleep(D);
+    return el;
+  }
+  async function landTint(el, seat) {
+    // the landed card fades into its team's tint and the name band slides in
+    const svg = el.querySelector('.jfly-f svg'); if (!svg) return;
+    const bg = svg.querySelector('.jcbg'), from = bg.getAttribute('fill'), to = tintOf(seat);
+    svg.querySelectorAll('text, line').forEach(t => { if (t.getAttribute('fill') && t.getAttribute('fill') !== '#fff' && t.getAttribute('fill') !== '#3C3489') t.style.transition = 'fill .9s'; });
+    bg.style.transition = 'fill 1.1s'; bg.setAttribute('fill', to); bg.style.fill = to;
+    svg.querySelectorAll('text').forEach(t => { if (t.getAttribute('fill') !== '#3C3489') t.style.fill = '#fbf4e6'; });
+    el.style.boxShadow = `0 0 0 3px ${to}, 0 0 22px ${to}`; el.style.borderRadius = '8%';
+    const band = document.createElement('div'); band.className = 'jfly-band'; band.style.background = G.colors[seat]; band.textContent = shortName(seat);
+    el.querySelector('.jfly-f').append(band);
+    await sleep(1150);
+    return from;
   }
   function hopTo(el, [x, y], ms) { el.style.transition = `transform ${ms}ms cubic-bezier(.3,.6,.4,1)`; el.style.transform = `translate(${x}px,${y}px)`; }
-  function stepsFor(gm, pos, m, steps) {
-    const p = pos[m], o = Math.floor(m / 4), N = gm.n * 19, out = [];
-    if (p >= 1000) { for (let j = 1; j <= steps; j++) out.push(gm.safe(o, p - 1000 + j)); return out; }
-    if (steps < 0) { for (let j = 1; j <= -steps; j++) out.push(gm.hole(((p - j) % N + N) % N)); return out; }
-    const r0 = ((p - o * 19) % N + N) % N;
-    for (let j = 1; j <= steps; j++) { const r = r0 + j; out.push(r < N ? gm.hole((o * 19 + r) % N) : gm.safe(o, r - N)); }
-    return out;
-  }
   function burst(gm, [x, y], color, emoji) {
     const fx = $('#jfx'); if (!fx) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.innerHTML = `${Array.from({length: 10}, (_, i) => { const a = i / 10 * Math.PI * 2; return `<circle class="jspark" cx="${x}" cy="${y}" r="${gm.mr * .3}" fill="${color}" style="--dx:${Math.cos(a) * gm.s * 1.6}px;--dy:${Math.sin(a) * gm.s * 1.6}px"/>`; }).join('')}
-      <text class="jemoji" x="${x}" y="${y - gm.mr}" text-anchor="middle" font-size="${gm.s * 1.1}">${emoji}</text>`;
-    fx.append(g); setTimeout(() => g.remove(), 1100);
+    g.innerHTML = `${Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle class="jspark" cx="${x}" cy="${y}" r="${gm.mr * .3}" fill="${color}" style="--dx:${Math.cos(a) * gm.s * 1.7}px;--dy:${Math.sin(a) * gm.s * 1.7}px"/>`; }).join('')}
+      <text class="jemoji" x="${x}" y="${y - gm.mr}" text-anchor="middle" font-size="${gm.s * 1.2}">${emoji}</text>`;
+    fx.append(g); setTimeout(() => g.remove(), 1400);
   }
   async function animate(prevV, nextV, fast) {
     const gm = geo(), last = nextV.last; if (!last) return;
-    const mv = last.move, dt = fast ? 45 : 115;
-    flyCard(gm, last.seat, last.card, fast);
+    const mv = last.move, dt = fast ? JK_HOP / 4 : JK_HOP, f = fast ? .35 : 1;
+    if (nextV.deal_no > prevV.deal_no) await dealAnim(gm, fast);
+    if (mv.kind === 'burn') {
+      const dw = gm.s * 1.55; jkSnd.card();
+      const el = await flyCard(gm, last.seat, null, {to: {x: 500 + dw * .75, y: 500 - dw * .3, rot: 10}, w: dw * .75, ms: JK_HOP * 2 * f});
+      if (el) el.remove();
+      return;
+    }
+    const flying = flyCard(gm, last.seat, last.card, {ms: JK_HOP * 2.7 * f});
+    if (!fast) await sleep(JK_HOP * 1.4);
     const marble = m => document.getElementById('jm' + m);
     const pos = prevV.pos.slice();
-    const walk = async (m, steps) => {
+    const walk = async (m, steps, other) => {
       const el = marble(m); if (!el) return;
-      for (const pt of stepsFor(gm, pos, m, steps)) { hopTo(el, pt, dt); jkSnd.step(); await sleep(dt + 10); }
+      let pts = stepsFor(gm, pos, m, steps);
+      if (other) { const N = gm.n * 19, p = pos[m]; pts = []; for (let j = 1; j <= steps; j++) pts.push(gm.hole((p + j) % N)); }
+      for (const pt of pts) { hopTo(el, pt, dt * .8); jkSnd.step(); await sleep(dt); }
     };
-    if (mv.kind === 'out') { const el = marble(mv.m); if (el) { hopTo(el, gm.hole(Math.floor(mv.m / 4) * 19), fast ? 150 : 380); jkSnd.out(); await sleep(fast ? 160 : 400); } }
+    if (mv.kind === 'out') { const el = marble(mv.m); if (el) { hopTo(el, gm.hole(Math.floor(mv.m / 4) * 19), dt * 1.6); jkSnd.out(); await sleep(dt * 1.7); } }
     else if (mv.kind === 'move' || mv.kind === 'split') {
-      await walk(mv.m, mv.steps); pos[mv.m] = mv.to;
+      await walk(mv.m, mv.steps, mv.other && mv.to < 1000); pos[mv.m] = mv.to;
       if (mv.kind === 'split') { await walk(mv.m2, mv.steps2); pos[mv.m2] = mv.to2; }
     } else if (mv.kind === 'swap') {
       const a = marble(mv.m), b = marble(mv.o);
-      if (a && b) { hopTo(a, posXY(gm, prevV.pos, mv.o), 450); hopTo(b, posXY(gm, prevV.pos, mv.m), 450); jkSnd.out(); await sleep(480); }
-    } else await sleep(fast ? 200 : 450);
+      if (a && b) { hopTo(a, posXY(gm, prevV.pos, mv.o), dt * 2); hopTo(b, posXY(gm, prevV.pos, mv.m), dt * 2); jkSnd.out(); await sleep(dt * 2.1); }
+    } else if (mv.kind === 'skip') { burst(gm, gm.avatarAt(mv.target), '#f0d58f', '⏭'); await sleep(dt * 2); }
+    else if (mv.kind === 'discard') { burst(gm, gm.avatarAt(mv.target), '#f0d58f', '🗑'); await sleep(dt * 2); }
     const kills = (mv.kill || []).concat(mv.kill2 || []);
     for (const k of kills) {
       const el = marble(k), at = posXY(gm, prevV.pos, k);
       burst(gm, at, G.colors[Math.floor(k / 4)], '💥'); jkSnd.kill();
-      if (el) { await sleep(fast ? 80 : 250); hopTo(el, gm.grave(Math.floor(k / 4), k % 4), fast ? 250 : 650); }
+      if (el) { await sleep(dt * .5); hopTo(el, gm.grave(Math.floor(k / 4), k % 4), dt * 1.5); }
     }
     for (const [m, to] of [[mv.m, mv.to], [mv.m2, mv.to2]]) {
       if (m != null && to >= 1000 && !(prevV.pos[m] >= 1000)) { burst(gm, gm.safe(Math.floor(m / 4), to - 1000), '#ffd84a', '🏠'); jkSnd.home(); }
     }
-    await sleep(kills.length ? (fast ? 300 : 700) : (fast ? 60 : 200));
+    const el = await flying;
+    if (el && !fast) await landTint(el, last.seat);
+    await sleep(kills.length ? dt * 1.4 : dt * .3);
+  }
+  async function dealAnim(gm, fast) {
+    if (fast) return;
+    const dw = gm.s * 1.55, from = {x: 500, y: 500};
+    const ov = $('#jov'); if (!ov) return;
+    for (let r = 0; r < 2; r++) for (let s = 0; s < gm.n; s++) {
+      const el = document.createElement('div'); el.className = 'jfly'; el.innerHTML = `<div class="jfly-in" style="transform:rotateY(180deg)"><div class="jfly-b">${jkBackSvg()}</div></div>`;
+      const [ax, ay] = gm.avatarAt(s); el.style.cssText = `left:${ax / 10}%;top:${ay / 10}%;width:${dw * .7 / 10}%`;
+      ov.append(el); jkSnd.card();
+      el.animate([{transform: `translate(-50%,-50%) translate(${(from.x - ax) / 10}cqi,${(from.y - ay) / 10}cqi)`, opacity: 1}, {transform: 'translate(-50%,-50%) scale(.6)', opacity: .2}], {duration: JK_HOP * 1.2, easing: 'ease-out', fill: 'forwards'});
+      setTimeout(() => el.remove(), JK_HOP * 1.3);
+      await sleep(70);
+    }
+    await sleep(JK_HOP);
+  }
+  function shower(e) {
+    const box = $('#jshower'); if (!box) return;
+    for (let i = 0; i < 26; i++) {
+      const s = document.createElement('span'); s.textContent = e;
+      s.style.left = (Math.random() * 96) + '%'; s.style.fontSize = (18 + Math.random() * 26) + 'px';
+      s.style.animationDuration = (1.1 + Math.random() * .7) + 's'; s.style.animationDelay = (Math.random() * .4) + 's';
+      box.append(s); setTimeout(() => s.remove(), 2300);
+    }
   }
   async function pump() {
     if (busy) return; busy = true;
@@ -1755,7 +2100,7 @@ function viewJk(v, gid) {
       const m = queue.shift();
       const nv = m.view || null;
       if (V && nv && G && nv.plies === V.plies + 1 && nv.last && document.visibilityState !== 'hidden') {
-        try { await animate(V, nv, queue.length > 0); } catch (e) { console.warn(e); }
+        try { await animate(V, nv, queue.length > 1); } catch (e) { console.warn(e); }
       }
       take(m);
     }
@@ -1764,7 +2109,8 @@ function viewJk(v, gid) {
   function take(m) {
     const was = V ? V.plies : -1;
     G = m.game; V = m.view || null; me = m.me; opts = m.options || []; explain = m.explain || explain; sent = false;
-    if (V && V.plies !== was) { selCard = null; selMarble = null; if (was >= 0 && V.turn === me && G.status === 'active') { toast('Your turn'); jkTone(740, .12, 'sine', .1); } }
+    if (G && G.teams && me != null && G.teams[teamOf(me)].length < 2) scope = 'all';
+    if (V && V.plies !== was) { selCard = null; selMarble = null; lastTick = -1; if (was >= 0 && V.turn === me && G.status === 'active' && !(G.auto && G.auto[me])) { toast('Your turn'); jkTone(740, .12, 'sine', .1); } }
     document.title = (V && V.turn === me && G.status === 'active' ? '▶ ' : '') + 'Jackaroo';
     draw();
   }
@@ -1777,10 +2123,8 @@ function viewJk(v, gid) {
       if (o.length === 1) return playOpt(o[0]);
       if (o.length) { drawOpts(o); return; }
     }
-    const mine = live.filter(o => o.m === m);
-    if (selCard === null && mine.length) selCard = mine[0].card;
-    const forCard = mine.filter(o => o.card === selCard);
-    if (forCard.length === 1 && forCard[0].kind !== 'swap') return playOpt(forCard[0]);
+    const forCard = live.filter(o => o.m === m);
+    if (forCard.length === 1 && forCard[0].kind !== 'swap' && forCard[0].kind !== 'split' && selMarble === m) return playOpt(forCard[0]);
     selMarble = m; draw();
   }
   function optText(o) {
@@ -1792,50 +2136,52 @@ function viewJk(v, gid) {
     if (o.kind === 'discard') return `${G.color_names[o.target]} throws away card ${o.pick + 1} (face down)`;
     if (o.kind === 'skip') return `${G.color_names[o.target]} loses their next turn`;
     if (o.kind === 'split') return `${nm(o.m)} ${o.steps} + ${nm(o.m2)} ${o.steps2}${kills}`;
-    return `${o.other ? 'Push ' : 'Move '}${nm(o.m)} ${o.steps < 0 ? 'back 4' : o.steps}${o.to >= 1000 ? ` into safe hole ${o.to - 999}` : ''}${o.king ? ' (knocking home what it passes)' : ''}${kills}`;
+    return `${o.other ? 'Push ' : 'Move '}${nm(o.m)} ${o.steps < 0 ? 'back 4' : o.steps}${o.to >= 1000 ? ` into home hole ${o.to - 999}` : ''}${o.king ? ' (knocking out what it passes)' : ''}${kills}`;
   }
   function drawOpts(list) {
     const box = $('#jopts'); if (!box) return;
-    if (!V || !G || G.status !== 'active' || V.turn !== me) { box.innerHTML = ''; return; }
+    if (!V || !G || G.status !== 'active' || V.turn !== me || sent) { box.innerHTML = ''; return; }
     const burning = opts.length && opts[0].kind === 'burn';
-    if (selCard === null) { box.innerHTML = `<div class="small muted jhint">${burning ? '🔥 None of your cards can move. Pick a card to burn.' : 'Pick a card, then a glowing marble (or a choice here).'}</div>`; return; }
+    if (selCard === null) { box.innerHTML = `<div class="small muted jhint">${burning ? '🔥 None of your cards can move. Pick a card to burn.' : 'Your turn: pick a card, then a glowing marble. Grey dots show where it goes.'}</div>`; return; }
     const live = list || opts.filter(o => o.card === selCard && (selMarble === null || o.m === selMarble));
-    const show = live.slice(0, 40);
-    box.innerHTML = `<div class="small muted jhint">${esc(explain[V.hand[selCard]] || '')}</div>
-      <div class="jopts">${show.map(o => `<button class="btn sm" data-i="${opts.indexOf(o)}">${esc(optText(o))}</button>`).join('')}${live.length > 40 ? '<span class="small muted">…tap a marble to see fewer choices</span>' : ''}
+    const show = live.slice(0, 30);
+    box.innerHTML = `<div class="jopts">${show.map(o => `<button class="btn sm" data-i="${opts.indexOf(o)}">${esc(optText(o))}</button>`).join('')}${live.length > 30 ? '<span class="small muted">…tap a marble to see fewer choices</span>' : ''}
       <button class="btn sm jcancel" id="junsel">Cancel</button></div>`;
-    box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => playOpt(opts[+b.dataset.i]));
+    box.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => playOpt(opts[+b.dataset.i]); b.onmouseenter = () => { const o = opts[+b.dataset.i]; if (o.m != null && selMarble !== o.m) { selMarble = o.m; drawBoard(); } }; });
     $('#junsel').onclick = () => { selCard = null; selMarble = null; draw(); };
   }
   function playOpt(o) {
     const i = opts.indexOf(o); if (i < 0) return;
     jkAudio();
     send({t: 'play', plies: V.plies, i});
-    sent = true; selCard = null; selMarble = null; advice = null; opts = []; draw();
+    sent = true; selCard = null; selMarble = null; advice = null; opts = []; playTok++; draw();
   }
   function drawHand() {
     const box = $('#jhand'); if (!box) return;
-    if (me == null || !V || !G || G.status !== 'active') { box.innerHTML = ''; return; }
-    const playable = new Set(opts.map(o => o.card));
-    if (sent) { box.innerHTML = `<div class="jhand2">${V.hand.map(c => `<span class="jcardb2 dim">${jkCardHtml(c, G.mode)}</span>`).join('')}</div>`; return; }
-    box.innerHTML = `<div class="jhand2">${V.hand.map((c, i) => `<button class="jcardb2${selCard === i ? ' on' : ''}${V.turn === me && !playable.has(i) ? ' dim' : ''}" data-i="${i}" title="${esc(explain[c] || '')}" aria-label="${esc(explain[c] || c)}">${jkCardHtml(c, G.mode)}</button>`).join('') || '<span class="small muted">No cards: waiting for the next deal.</span>'}</div>`;
-    box.querySelectorAll('.jcardb2').forEach(b => b.onclick = () => {
+    if (me == null || !V || !G || G.status !== 'active') { box.innerHTML = G && G.status === 'waiting' ? '<span class="small muted">Your cards show here once the game starts.</span>' : ''; return; }
+    const playable = new Set(opts.map(o => o.card)), myTurn = V.turn === me && !sent;
+    box.innerHTML = `<div class="jhand3">${V.hand.map((c, i) => `<button class="jcardb3${selCard === i ? ' on' : ''}${myTurn && !playable.has(i) && opts.length && opts[0].kind !== 'burn' ? ' dim' : ''}" data-i="${i}" aria-label="${esc(explain[c] || c)}">${jkCardSvg(c, G.mode, {play: true})}</button>`).join('') || '<span class="small muted">No cards: waiting for the next deal.</span>'}</div>`;
+    box.querySelectorAll('.jcardb3').forEach(b => b.onclick = () => {
       jkAudio();
-      const i = +b.dataset.i;
-      if (V.turn !== me) { toast(explain[V.hand[i]] || ''); return; }
-      selCard = selCard === i ? null : i; selMarble = null; draw();
+      const i = +b.dataset.i, c = V.hand[i];
+      $('#jcap').innerHTML = esc(explain[c] || '');
+      if (JKC.anim) { const my = ++playTok; jkCardAnimate(b.querySelector('svg'), c, G.mode, h => { if (my === playTok) $('#jcap').innerHTML = h; }, () => my === playTok && document.body.contains(b)).then(() => { if (my === playTok) $('#jcap').innerHTML = esc(explain[c] || ''); }); }
+      if (V.turn !== me || sent) return;
+      selCard = selCard === i ? null : i; selMarble = null;
+      const forCard = opts.filter(o => o.card === selCard), ms = new Set(forCard.map(o => o.m).filter(x => x != null));
+      if (ms.size === 1) selMarble = [...ms][0];           // only one marble can use it: show its path straight away
+      drawBoard(); drawOpts(); b.classList.toggle('on', selCard === i); box.querySelectorAll('.jcardb3').forEach(x => x.classList.toggle('on', +x.dataset.i === selCard));
     });
   }
   function drawInfo() {
     const box = $('#jinfo'); if (!box || !G) return;
     const mine = me != null, creator = G.creator_id === ME.id;
-    const teamOf = s => G.teams.findIndex(t => t.includes(s));
     let h = `<section class="card" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><b>🃏 ${esc(JK_LAYOUT_NAME[G.layout])}</b><span class="tag">${G.mode === 'complex' ? 'Complex' : 'Basic'}${G.quick ? ' · quick' : ''}${G.practice ? ' · practice' : ''}</span></div>`;
-    h += G.teams.map((t, ti) => `<div class="jteamrow"><span class="small muted">Team ${ti + 1}</span>${t.map(s => {
-      const p = G.seats[s], safe = V ? V.pos.slice(s * 4, s * 4 + 4).filter(x => x >= 1000).length : 0;
+    h += G.teams.map((t, ti) => `<div class="jteamrow"><div class="row" style="justify-content:space-between"><span class="small muted">${t.length > 1 ? `Team ${ti + 1}` : 'Player'}</span>${mine && teamOf(me) === ti && G.status !== 'finished' && G.status !== 'aborted' && G.tint_choices ? `<span class="jtints" title="Your ${t.length > 1 ? "team's" : ''} card colour on the table">${G.tint_choices.map(c => `<button data-tint="${c}" style="background:${c}" class="${(G.tints || [])[ti] === c ? 'on' : ''}" aria-label="Card colour ${c}"></button>`).join('')}</span>` : `<span class="jtintdot" style="background:${(G.tints || [])[ti]}"></span>`}</div>${t.map(s => {
+      const p = G.seats[s], home = V && V.home ? V.home[s] : 0;
       const who = p.empty ? (G.status === 'waiting' ? `<button class="btn sm" data-sit="${s}">${mine ? 'Move here' : 'Sit here'}</button>${creator ? `<button class="btn sm" data-bot="${s}">🤖 Add bot</button>` : ''}` : '<i class="muted">empty</i>')
-        : p.bot ? `🤖 Bot${creator && G.status === 'waiting' ? ` <button class="btn sm" data-unbot="${s}">Remove</button>` : ''}` : `<a href="/u/${encodeURIComponent(p.username || '')}" data-link>${esc(p.name || '')}</a>${p.id === ME.id ? ' <span class="tag">you</span>' : ''}${p.online ? '<span class="dot-on" title="online"></span>' : ''}${p.away ? ` <span class="away" data-until="${p.away}"></span>` : ''}`;
-      return `<div class="jseatrow${V && V.turn === s && G.status === 'active' ? ' turn' : ''}" style="--c:${G.colors[s]}"><span class="jdot"></span><b>${G.color_names[s]}</b><span style="flex:1;min-width:0">${who}</span>${V ? `<span class="small muted" title="marbles in safe holes">🏠 ${safe}/4</span>` : ''}</div>`;
+        : p.bot ? `🤖 Bot${creator && G.status === 'waiting' ? ` <button class="btn sm" data-unbot="${s}">Remove</button>` : ''}` : `<a href="/u/${encodeURIComponent(p.username || '')}" data-link>${esc(p.name || '')}</a>${p.id === ME.id ? ' <span class="tag">you</span>' : ''}${p.online ? '<span class="dot-on" title="online"></span>' : ''}${p.away ? ` <span class="away" data-until="${p.away}"></span>` : ''}${G.auto && G.auto[s] ? ' <span class="tag">auto</span>' : ''}`;
+      return `<div class="jseatrow${V && V.turn === s && G.status === 'active' ? ' turn' : ''}" style="--c:${G.colors[s]}"><span class="jdot"></span><b>${G.color_names[s]}</b><span style="flex:1;min-width:0">${who}</span>${V ? `<span class="small muted" title="marbles home">🏠 ${home}/4</span>` : ''}</div>`;
     }).join('')}</div>`).join('');
     if (G.status === 'waiting') {
       const full = G.seats.every(x => !x.empty);
@@ -1843,13 +2189,12 @@ function viewJk(v, gid) {
         <span class="small muted">They open it, log in, and pick a seat. ${creator ? 'Fill any empty seats with bots, then start.' : 'The person who made the game starts it.'}</span></div>
         ${creator ? `<div class="row"><button class="btn pri" id="jstart" ${full ? '' : 'disabled'}>▶ Start the game</button><button class="btn" id="jfill">🤖 Bots in all empty seats</button><button class="btn" id="jcancel">Cancel game</button></div>` : mine ? '<button class="btn" id="jleave">Leave this seat</button>' : ''}`;
     } else if (G.status === 'active') {
-      if (V && V.turn != null && G.turn_until && G.seats[V.turn] && !G.seats[V.turn].bot) h += `<div class="small muted" id="jtimer" data-until="${G.turn_until}"></div>`;
       if (mine) h += `<div><button class="btn sm" id="jclose">${G.practice ? '✕ Close game' : '✕ Leave game'}</button></div>`;
     } else {
       const myTeam = mine ? teamOf(me) : -1, w = G.winner;
       const won = w == null ? null : w < 0 ? myTeam !== -1 - w : myTeam === w;
-      h += `<div class="banner over" style="margin:0"><b>${w == null ? (G.reason === 'cancelled' ? 'Game cancelled' : G.reason === 'closed' ? 'Game closed' : 'Game aborted') : w < 0 ? `Team ${jkTeamName(G, -1 - w)} left the game` : `🏆 Team ${jkTeamName(G, w)} wins!`}</b>
-        ${mine && won != null ? `<span>${won ? 'Well played: your team won.' : 'Your team lost this one.'}${G.practice ? ' (practice game: not counted)' : ''}</span>` : ''}
+      h += `<div class="banner over" style="margin:0"><b>${w == null ? (G.reason === 'cancelled' ? 'Game cancelled' : G.reason === 'closed' ? 'Game closed' : G.reason === 'everyone left' ? 'Everyone left: no result' : 'Game aborted') : w < 0 ? `${jkTeamName(G, -1 - w)} left the game` : `🏆 ${G.teams[w].length > 1 ? 'Team ' : ''}${jkTeamName(G, w)} wins!`}</b>
+        ${mine && won != null ? `<span>${won ? 'Well played: you won.' : 'Not this time.'}${G.practice ? ' (practice game: not counted)' : ''}</span>` : ''}
         <div class="row"><a class="btn pri" href="/jackaroo" data-link style="text-decoration:none">New game</a></div></div>`;
     }
     h += '</section>';
@@ -1857,6 +2202,7 @@ function viewJk(v, gid) {
     box.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => api(`/api/jk/games/${gid}/seat`, {method: 'POST', body: {seat: +b.dataset.sit}}).catch(e => toast(e.message, true)));
     box.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => api(`/api/jk/games/${gid}/bot`, {method: 'POST', body: {seat: +b.dataset.bot, on: true}}).catch(e => toast(e.message, true)));
     box.querySelectorAll('[data-unbot]').forEach(b => b.onclick = () => api(`/api/jk/games/${gid}/bot`, {method: 'POST', body: {seat: +b.dataset.unbot, on: false}}).catch(e => toast(e.message, true)));
+    box.querySelectorAll('[data-tint]').forEach(b => b.onclick = () => send({t: 'tint', color: b.dataset.tint}));
     const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
     on('jcopy', () => { navigator.clipboard.writeText(location.origin + '/j/' + G.id).then(() => toast('Link copied')).catch(() => toast('Copy the link from the box')); });
     on('jstart', () => api(`/api/jk/games/${gid}/start`, {method: 'POST', body: {}}).catch(e => toast(e.message, true)));
@@ -1871,10 +2217,8 @@ function viewJk(v, gid) {
   function drawLearn() {
     const box = $('#jlearnbox'); if (!box) return;
     if (!G || G.status !== 'active' || me == null || !(G.learn && G.practice)) { box.innerHTML = ''; return; }
-    const myTurn = V.turn === me;
-    box.innerHTML = `<section class="card" style="display:grid;gap:8px"><b>🎓 Learn mode</b>
-      <div class="small muted">Tap any card in your hand to read what it does. ${myTurn ? 'Ask for the best play when you are unsure.' : 'Wait for your turn to ask for the best play.'}</div>
-      ${myTurn ? '<div><button class="btn sm pri" id="jask">💡 Best card to play</button></div>' : ''}
+    const myTurn = V.turn === me && !sent;
+    box.innerHTML = `<section class="card jlearn"><button class="btn pri" id="jask" ${myTurn ? '' : 'disabled'}>💡 Best card to play</button><span class="small muted">${myTurn ? 'Learn mode: tap any card to see what it does.' : 'Learn mode: wait for your turn to ask.'}</span>
       ${advice && advice.plies === V.plies ? `<ol class="jadv">${advice.items.map((a, k) => `<li><span>${esc(a.why)}</span> <button class="btn sm" data-adv="${k}">${k === 0 ? 'Play this' : 'Play'}</button></li>`).join('')}</ol>` : ''}</section>`;
     const ask = $('#jask'); if (ask) ask.onclick = () => send({t: 'advice'});
     box.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => { const a = advice.items[+b.dataset.adv]; const o = opts[a.index]; if (o) playOpt(o); });
@@ -1882,14 +2226,14 @@ function viewJk(v, gid) {
   }
   function drawLog() {
     const box = $('#jlog'); if (!box) return;
-    box.innerHTML = V && V.log.length ? `<section class="card jlogc"><b>What happened</b><ul>${V.log.slice(-8).reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>` : '';
+    box.innerHTML = V && V.log.length ? `<section class="card jlogc"><b>What happened</b><ul>${V.log.slice(-10).reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>` : '';
   }
-  function draw() { drawBoard(); drawOverlay(); drawHand(); drawOpts(); drawInfo(); drawLearn(); drawLog(); if (chatOpen) comms.refresh(); }
+  function draw() { drawTop(); drawBoard(); drawOverlay(); drawHand(); drawOpts(); drawInfo(); drawLearn(); drawLog(); drawVids(); if (chatOpen) { comms.refresh(); drawChatHead(); } }
   const tick = setInterval(() => {
-    const t = $('#jtimer'); if (t) { const s = Math.max(0, Math.round((+t.dataset.until - Date.now()) / 1000)); t.textContent = `⏱ ${s} s left for this turn (then the best move is played automatically)`; }
-    document.querySelectorAll('#jinfo .away[data-until]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.until - Date.now()) / 1000)); el.textContent = `⚠ disconnected · ${s}s`; });
+    clockTick();
+    document.querySelectorAll('#jinfo .away[data-until]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.until - Date.now()) / 1000)); el.textContent = s > 0 ? `⚠ disconnected · auto in ${s}s` : '⚠ disconnected'; });
     if (Object.keys(bubbles).some(s => Date.now() - bubbles[s].at > 5000 && !bubbles[s].gone)) { Object.values(bubbles).forEach(b => { if (Date.now() - b.at > 5000) b.gone = true; }); if (!busy) drawOverlay(); }
-  }, 500);
+  }, 250);
   function connect() {
     if (closed) return;
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/jk/' + encodeURIComponent(gid));
@@ -1903,9 +2247,10 @@ function viewJk(v, gid) {
       else if (m.t === 'chat') {
         comms.onChat(m.msg);
         const s = G ? G.seats.findIndex(x => x.id === m.msg.user_id) : -1;
-        if (s >= 0) { bubbles[s] = {text: m.msg.kind === 'text' ? m.msg.text : m.msg.kind === 'image' ? '📷 Picture' : '🎤 Voice message', at: Date.now()}; if (!busy) drawOverlay(); }
-        if (!chatOpen && m.msg.user_id !== ME.id) { unread++; $('#jun').hidden = false; $('#jun').textContent = unread; }
+        if (s >= 0) { bubbles[s] = {text: (m.msg.scope === 'team' ? '(team) ' : '') + (m.msg.kind === 'text' ? m.msg.text : m.msg.kind === 'image' ? '📷 Picture' : '🎤 Voice message'), at: Date.now()}; if (!busy) drawOverlay(); }
+        if (m.msg.user_id !== ME.id) { jkSnd.msg(); if (!chatOpen) { unread++; $('#jun').hidden = false; $('#jun').textContent = unread; } }
       }
+      else if (m.t === 'emo') { shower(m.e); if (G && m.from != null) { bubbles[m.from] = {text: m.e, at: Date.now()}; if (!busy) drawOverlay(); } }
       else if (m.t === 'rtc') onRtc(m.data);
       else if (m.t === 'say') toast(m.msg, true);
       else if (m.t === 'error') { closed = true; v.innerHTML = `<h1>${esc(m.msg)}</h1><p><a href="/jackaroo" data-link>Back to Jackaroo</a></p>`; }
@@ -1913,7 +2258,7 @@ function viewJk(v, gid) {
     ws.onclose = () => { clearInterval(ping); if (!closed) setTimeout(connect, Math.min(15000, 800 * 2 ** retry++)); };
   }
   connect();
-  cleanup = () => { closed = true; clearInterval(tick); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
+  cleanup = () => { closed = true; playTok++; clearInterval(tick); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
 }
 
 function viewGame(v, gid) {

@@ -1221,7 +1221,8 @@ async def save_chat(room, u, msg):
     if kind in ("image", "voice"):
         media_id = str(msg.get("media_id") or "")
         m = await run_in_threadpool(db.one, "SELECT owner_id, kind, game_id FROM media WHERE id = ?", (media_id,))
-        if not m or m["owner_id"] != u["id"] or m["kind"] != kind or m["game_id"] != room:
+        home_room = room.rsplit(":t", 1)[0] if room.startswith("jk:") and room.count(":") == 2 else room   # team chat files live in the game's room
+        if not m or m["owner_id"] != u["id"] or m["kind"] != kind or m["game_id"] != home_room:
             return None, "That file can't be sent here"
     row = {"id": new_id(), "game_id": room, "user_id": u["id"], "kind": kind, "text": text or None,
            "media_id": media_id, "created": now_ms()}
