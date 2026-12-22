@@ -22,7 +22,7 @@ from play import chat_history, need_user, new_id, now_ms, save_chat, user_from_t
 router = APIRouter()
 AWAY_MS = int(float(os.environ.get("DISCONNECT_SECONDS", "60")) * 1000)
 TURN_MS = int(float(os.environ.get("JK_TURN_SECONDS", "90")) * 1000)
-BOT_DELAY = float(os.environ.get("JK_BOT_SECONDS", "1.1"))
+BOT_DELAY = float(os.environ.get("JK_BOT_SECONDS", "1.8"))   # long enough to watch the marbles move
 LIVE: dict = {}
 
 
@@ -35,6 +35,7 @@ class Room:
         self.away: dict = {}          # seat -> ms when their disconnect timer ends
         self.tasks: dict = {}         # name -> task
         self.turn_until = None
+        self.call: dict = {}          # seat -> "audio" or "video" while that player is in the table call
 
     @property
     def seats(self):
@@ -100,7 +101,7 @@ def public_game(room, nm, viewer=None):
             "creator_id": g["creator_id"], "status": g["status"], "winner": g["winner"], "reason": g["reason"],
             "seats": seats, "teams": J.LAYOUTS[g["layout"]], "colors": J.COLORS, "color_names": J.COLOR_NAMES,
             "practice": has_bots(g), "created": g["created"], "started": g["started"], "ended": g["ended"],
-            "turn_until": room.turn_until}
+            "turn_until": room.turn_until, "call": {str(k): v for k, v in room.call.items()}}
 
 
 # ---------------------------------------------------------------- broadcasting
@@ -450,6 +451,14 @@ async def socket(ws: WebSocket, gid: str):
         pass
     finally:
         room.socks.pop(ws, None)
+        s0 = room.seat_of(u["id"])
+        if s0 is not None and s0 in room.call and u["id"] not in room.socks.values():
+            room.call.pop(s0, None)           # dropped out of the table call
+            for w, uid in list(room.socks.items()):
+                try:
+                    await w.send_json({"t": "rtc", "data": {"type": "leave", "from": s0}})
+                except Exception:  # noqa: BLE001
+                    pass
         check_presence(room)            # whoever is seated now, even if they sat down after connecting
         if room.socks:
             await broadcast(room)
@@ -474,15 +483,27 @@ async def handle(room, ws, u, msg):
                     except Exception:  # noqa: BLE001
                         pass
         return
-    if t == "rtc" and seat is not None:        # calls work between the two people of a 2-player game
+    if t == "rtc" and seat is not None:        # table call: every pair of players in the call connects directly
         data = msg.get("data")
-        if isinstance(data, dict) and len(json.dumps(data)) < 40_000:
-            for w, uid in list(room.socks.items()):
-                if uid != u["id"] and room.seat_of(uid) is not None:
-                    try:
-                        await w.send_json({"t": "rtc", "data": data})
-                    except Exception:  # noqa: BLE001
-                        pass
+        if not isinstance(data, dict) or len(json.dumps(data)) > 40_000:
+            return
+        kind = data.get("type")
+        if kind == "join":
+            room.call[seat] = "video" if data.get("video") else "audio"
+        elif kind == "leave":
+            room.call.pop(seat, None)
+        out = {"t": "rtc", "data": {**data, "from": seat}}
+        to = data.get("to")
+        for w, uid in list(room.socks.items()):
+            s2 = room.seat_of(uid)
+            if uid == u["id"] or s2 is None or (to is not None and s2 != to):
+                continue
+            try:
+                await w.send_json(out)
+            except Exception:  # noqa: BLE001
+                pass
+        if kind in ("join", "leave"):
+            await broadcast(room)
         return
     if t == "advice" and seat is not None:     # learn mode: only in practice games (with bots)
         async with room.lock:

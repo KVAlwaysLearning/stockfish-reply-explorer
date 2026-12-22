@@ -187,6 +187,75 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .jdot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;box-shadow:inset 0 -2px 3px #0005}
 .jk{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:18px;align-items:start}
 @media (max-width:900px){.jk{grid-template-columns:minmax(0,1fr)}}
+.jk2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+@media (max-width:1000px){.jk2{grid-template-columns:minmax(0,1fr)}}
+.jk-stage{display:grid;gap:10px;min-width:0}
+.jk-board{position:relative;width:min(100%,max(340px,calc(100vh - 330px)));aspect-ratio:1;margin:0 auto;border-radius:22px;background:radial-gradient(circle at 50% 40%,#1f5a4c,#0f2f28 70%);box-shadow:inset 0 0 60px #0008}
+.jk-board svg{position:absolute;inset:0;width:100%;height:100%}
+.jk-ov{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+.jk-ov>*{pointer-events:auto}
+.jav{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;width:15cqi}
+.jav-pic{width:10.5cqi;height:10.5cqi;border-radius:50%;overflow:hidden;border:.6cqi solid var(--c);background:#2a1a0e;display:grid;place-items:center;box-shadow:0 4px 14px #0009}
+.jav-pic .av{width:100%!important;height:100%!important;font-size:4.4cqi!important}
+.jav-pic video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.jav:not(.me) .jav-pic video{transform:none}
+.jav-bot{font-size:5.2cqi}
+.jav.turn .jav-pic{animation:jturn 1.2s ease-in-out infinite}
+@keyframes jturn{50%{box-shadow:0 0 0 .8cqi var(--c),0 0 3cqi var(--c)}}
+.jav-name{font-size:max(11px,1.9cqi);font-weight:800;color:#fff;background:#000a;border-radius:6px;padding:1px 6px;max-width:15cqi;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jav-cards{font-size:max(10px,1.6cqi);color:#f4eadd;background:#0007;border-radius:6px;padding:0 5px}
+.jav-tools{display:flex;gap:.8cqi;margin-top:.4cqi}
+.jcallb{width:max(30px,4.6cqi);height:max(30px,4.6cqi);border-radius:50%;border:0;background:#fffdf5;box-shadow:0 2px 8px #0008;cursor:pointer;font-size:max(14px,2.3cqi);display:grid;place-items:center}
+.jcallb.on{background:#3fd57a}.jcallb.end{background:#e5484d;transform:rotate(135deg)}
+.jbub{position:absolute;bottom:100%;margin-bottom:4px;background:#fffdf5;color:#1d130c;border-radius:12px;padding:4px 10px;font-size:max(12px,2cqi);font-weight:700;white-space:nowrap;max-width:28cqi;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px #0008;animation:jbub .25s ease-out}
+@keyframes jbub{from{transform:scale(.6);opacity:0}}
+.jturn{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-50% - 13cqi));background:#000a;color:#fff;font-weight:800;font-size:max(12px,2cqi);padding:3px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+.jpile{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));transition:transform .3s;pointer-events:none}
+.jpile.jnew{z-index:2;transform:translate(-50%,-50%) rotate(var(--r)) scale(1.08)}
+.jpile-dot{position:absolute;left:50%;bottom:-1.4cqi;transform:translateX(-50%);width:2cqi;height:2cqi;border-radius:50%;background:var(--c);border:2px solid #fff}
+.jfly{position:absolute;transform:translate(-50%,-50%) rotate(0) scale(.6);z-index:5;transition:left .6s cubic-bezier(.3,.7,.3,1),top .6s cubic-bezier(.3,.7,.3,1),transform .6s;pointer-events:none}
+.jfly .jc-in{transform:rotateY(180deg);transition:transform .6s .05s}
+.jfly.go{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.08)}.jfly.go .jc-in{transform:rotateY(0)}
+.jc{perspective:600px;aspect-ratio:5/7;width:100%;font-family:Archivo,system-ui,sans-serif}
+.jc-in{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.jc-face,.jc-back{position:absolute;inset:0;border-radius:9%/6.5%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 4px 14px #0009;overflow:hidden}
+.jc-face{display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;background:linear-gradient(160deg,#fffaf0,#f3e3c8);color:#16110c;padding:6% 5%}
+.jc.red .jc-face{--k:#c0262d;--k2:#ffe3dc}.jc.blk .jc-face{--k:#12324a;--k2:#d9ecf6}
+.jc-face::before{content:"";position:absolute;inset:4%;border-radius:7%/5%;border:2px solid var(--k);opacity:.35}
+.jc-c{position:absolute;left:7%;top:5%;display:grid;justify-items:center;line-height:.9;font-weight:900;font-size:clamp(9px,1.6cqi,16px);color:var(--k)}
+.jc-c i{font-style:normal}.jc-c.br{left:auto;top:auto;right:7%;bottom:5%;transform:rotate(180deg)}
+.jc-icon{grid-row:1;margin-top:10%;font-size:clamp(12px,2.6cqi,26px);line-height:1}
+.jc-big{grid-row:2;align-self:center;font-weight:900;color:var(--k);font-size:clamp(22px,5.4cqi,58px);line-height:1}
+.jc-sub{grid-row:3;background:var(--k);color:#fff;border-radius:999px;padding:2px 8px;font-size:clamp(8px,1.35cqi,13px);font-weight:800;white-space:nowrap;margin-bottom:12%}
+.jc-back{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#7b1e2b 0 8%,#8f2735 8% 16%),#7b1e2b;display:grid;place-items:center;border:3px solid #f0d58f}
+.jc-back span{font:900 clamp(14px,3cqi,32px)/1 Archivo,sans-serif;color:#f0d58f;border:2px solid #f0d58f;border-radius:50%;width:45%;aspect-ratio:1;display:grid;place-items:center;background:#5c1420}
+.jhand2{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;container-type:inline-size}
+.jcardb2{border:0;background:none;padding:0;cursor:pointer;width:min(22%,104px);border-radius:10px;transition:transform .15s}
+.jcardb2 .jc-c{font-size:16px}.jcardb2 .jc-icon{font-size:22px}.jcardb2 .jc-big{font-size:46px}.jcardb2 .jc-sub{font-size:12px}
+.jcardb2.on{transform:translateY(-14px)}.jcardb2.on .jc-face{outline:4px solid var(--acc);outline-offset:-2px}
+.jcardb2.dim{opacity:.45}.jcardb2:focus-visible{outline:3px solid var(--acc)}
+.jhint{text-align:center}
+.jk-bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px}
+.jk-emo{display:flex;gap:4px;flex-wrap:wrap}
+.jemo{border:0;background:#0003;border-radius:10px;min-width:40px;min-height:40px;font-size:20px;cursor:pointer;color:var(--ink);font-weight:800}
+.jemo:hover{background:#fff2}
+@media (max-width:640px){
+.jk-bar{flex-wrap:nowrap;justify-content:flex-start;padding:6px;gap:6px}
+.jk-emo{flex-wrap:nowrap;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}.jk-emo::-webkit-scrollbar{display:none}
+.jemo{min-width:36px;min-height:36px;font-size:18px;flex:none}
+#jchatbtn{flex:none;padding:8px 10px}
+.jav-name{max-width:none;overflow:visible}
+.jav.me .jav-tools{position:absolute;right:100%;top:0;flex-direction:column;margin:0 4px 0 0}
+}
+.jk-drawer{position:fixed;right:14px;bottom:14px;width:min(400px,calc(100vw - 28px));height:min(620px,calc(100vh - 100px));z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 50px #000c;display:grid;grid-template-rows:auto 1fr;gap:8px;padding:10px}
+.jk-drawer #chatbox,.jk-drawer .chat{min-height:0;height:100%}
+.jk-drawer .chat{display:grid;grid-template-rows:auto 1fr auto}
+.jk-drawer #msgs{overflow-y:auto}
+.jspark{animation:jspark .9s ease-out forwards}
+@keyframes jspark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.jemoji{animation:jemoji 1s ease-out forwards}
+@keyframes jemoji{0%{opacity:0;transform:translateY(10px)}30%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+
 .jk-main{display:grid;gap:12px;min-width:0}
 .jk-boardwrap{position:relative;width:min(100%,max(320px,calc(100vh - 250px)));margin:0 auto}
 #jboard{width:100%;height:auto;display:block}
@@ -1369,89 +1438,344 @@ function jkRulesHtml() {
     <p style="margin:0">Landing on a marble sends it home. A marble on its own base can't be passed or touched. You can't pass your own marbles. Safe holes need an exact count. No playable card? You burn one.</p></div>`;
 }
 
+// ---- Jackaroo cards: our own design (value + what it does), front and back
+function jkFace(c, mode) {
+  const r = jkRank(c), red = jkRed(c), cx = mode === 'complex';
+  const F = (big, sub, icon) => ({big, sub, icon});
+  if (r === 'A') return F('A', 'Out · 1 · 11', '⬆');
+  if (r === 'K') return cx ? F('K', 'Out · 13 💥', '👑') : F('K', 'Out', '👑');
+  if (r === 'Q') return cx && !red ? F('Q', 'Discard', '✋') : F('12', 'Move 12', '♛');
+  if (r === 'J') return cx && red ? F('11', 'Move 11', '⚔') : F('J', 'Swap', '⇄');
+  if (r === '10') return cx ? F('10', '10 · or skip', '⏭') : F('10', 'Move 10', '➜');
+  if (r === '7') return F('7', 'Split 7', '✂');
+  if (r === '4') return F('−4', 'Backwards', '↶');
+  if (r === '5' && cx) return F('5', 'Any marble', '🎯');
+  return F(r, 'Move ' + r, '➜');
+}
+function jkCardHtml(c, mode, extra = '') {
+  const f = jkFace(c, mode), s = JK_SUIT[jkSuit(c)];
+  return `<div class="jc ${jkRed(c) ? 'red' : 'blk'}" ${extra}><div class="jc-in">
+    <div class="jc-face"><span class="jc-c">${esc(jkRank(c))}<i>${s}</i></span><span class="jc-icon">${f.icon}</span><span class="jc-big">${esc(f.big)}</span><span class="jc-sub">${esc(f.sub)}</span><span class="jc-c br">${esc(jkRank(c))}<i>${s}</i></span></div>
+    <div class="jc-back"><span>JK</span></div></div></div>`;
+}
+
+// ---- sounds, made in the browser (no files)
+const JKS = {ctx: null, on: (() => { try { return localStorage.getItem('jk.sound') !== '0'; } catch (e) { return true; } })()};
+function jkAudio() { if (!JKS.on) return null; try { JKS.ctx = JKS.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (JKS.ctx.state === 'suspended') JKS.ctx.resume(); return JKS.ctx; } catch (e) { return null; } }
+function jkTone(f, dur, type = 'sine', vol = .15, f2) {
+  const a = jkAudio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+function jkNoise(dur, vol = .2, freq = 1800) {
+  const a = jkAudio(); if (!a) return;
+  const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = n; bp.type = 'bandpass'; bp.frequency.value = freq; g.gain.value = vol;
+  src.connect(bp).connect(g).connect(a.destination); src.start();
+}
+const jkSnd = {
+  step: () => { jkTone(900, .05, 'triangle', .12, 600); jkNoise(.03, .08, 2500); },
+  kill: () => { jkTone(160, .35, 'sawtooth', .18, 50); jkNoise(.3, .3, 700); },
+  home: () => [660, 880, 1320].forEach((f, i) => setTimeout(() => jkTone(f, .25, 'sine', .12), i * 90)),
+  card: () => jkNoise(.18, .2, 3000),
+  out: () => jkTone(420, .15, 'triangle', .15, 840),
+};
+
 // ---- a game
 function viewJk(v, gid) {
   document.title = 'Jackaroo';
-  let ws = null, closed = false, retry = 0, G = null, V = null, me = null, opts = [], explain = {}, selCard = null, selMarble = null, advice = null, lastPlies = -1;
-  v.innerHTML = `<div class="jk">
-    <div class="jk-main"><div class="jk-boardwrap"><svg id="jboard" viewBox="0 0 1000 1000" role="img" aria-label="Jackaroo board"></svg></div>
-      <div id="jhand"></div><div id="jopts"></div></div>
-    <aside class="jk-side"><div id="jinfo"></div><div id="jlearnbox"></div><div id="jlog"></div><div id="chatbox"></div></aside></div>`;
+  let ws = null, closed = false, retry = 0, G = null, V = null, me = null, opts = [], explain = {}, selCard = null, selMarble = null, advice = null;
+  let queue = [], busy = false, chatOpen = false, unread = 0, bubbles = {}, sent = false;
+  v.innerHTML = `<div class="jk2">
+    <div class="jk-stage">
+      <div class="jk-board" id="jkb"><svg id="jboard" viewBox="0 0 1000 1000" role="img" aria-label="Jackaroo board"></svg><div class="jk-ov" id="jov"></div></div>
+      <div id="jhand"></div><div id="jopts"></div>
+      <div class="jk-bar"><div class="jk-emo" id="jemo"></div><button class="btn" id="jchatbtn">💬 Chat <span class="nbadge" id="jun" hidden></span></button>
+        <button class="btn sm" id="jsound" title="Sound effects">${JKS.on ? '🔊' : '🔇'}</button></div>
+    </div>
+    <aside class="jk-side"><div id="jinfo"></div><div id="jlearnbox"></div><div id="jlog"></div></aside>
+    <div class="jk-drawer" id="jdrawer" hidden><div class="row" style="justify-content:space-between"><b>💬 Chat</b><button class="btn sm" id="jchatclose" aria-label="Close chat">✕</button></div><div id="chatbox"></div></div>
+    <div id="jaudio" hidden></div></div>`;
   const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const comms = makeComms({
     send, who: 'Another player', savedNote: 'Messages are saved with the game.',
-    canChat: () => G && me != null, readOnly: () => me == null,
-    other: () => { const o = G && G.seats.find(x => x.id && x.id !== ME.id); return o ? {name: o.name} : null; },
-    canCall: () => G && G.seats.filter(x => x.id).length === 2,
-    uploadQuery: () => 'jk=' + encodeURIComponent(gid), floatEl: () => $('.jk-boardwrap') || document.body,
+    canChat: () => G && me != null, readOnly: () => me == null, canCall: () => false,
+    other: () => null, uploadQuery: () => 'jk=' + encodeURIComponent(gid), floatEl: () => $('#jdrawer') || document.body,
   });
-  // ---- geometry: ring holes on a circle, your base at the bottom
-  const geo = () => {
-    const N = V.ring, n = V.n, rot = 90 - 360 * ((me || 0) * 19) / N;
-    const ang = i => (rot + 360 * i / N) * Math.PI / 180;
-    const pt = (i, r = 400) => [500 + r * Math.cos(ang(i)), 500 + r * Math.sin(ang(i))];
-    const hr = Math.min(15, Math.PI * 800 / N * 0.34);
-    const safe = (seat, k) => { const a = ang(seat * 19 - 0.5); const r = 400 - (k + 1) * hr * 2.5; return [500 + r * Math.cos(a), 500 + r * Math.sin(a)]; };
-    const grave = (seat, k) => { const a = ang(seat * 19 + 5.5 + (k - 1.5) * 1.4 * (76 / N) * 0 ) ; const off = (k - 1.5) * hr * 2.4; const r = 455;
-      const x = 500 + r * Math.cos(a), y = 500 + r * Math.sin(a); return [x - off * Math.sin(a), y + off * Math.cos(a)]; };
-    return {N, n, pt, hr, safe, grave, ang};
-  };
-  const posXY = (gm, m) => {
-    const p = V.pos[m], seat = Math.floor(m / 4);
-    if (p < 0) return gm.grave(seat, m % 4);
-    if (p >= 1000) return gm.safe(seat, p - 1000);
-    return gm.pt(p);
-  };
+  const EMO = ['👋', '👍', '😂', '😮', '🔥', '😅', '🎉', '🙏', 'GG'];
+  $('#jemo').innerHTML = EMO.map(e => `<button class="jemo" data-e="${e}">${e}</button>`).join('');
+  $('#jemo').onclick = e => { const b = e.target.closest('[data-e]'); if (b && me != null) send({t: 'chat', kind: 'text', text: b.dataset.e}); };
+  const setChat = o => { chatOpen = o; $('#jdrawer').hidden = !o; if (o) { unread = 0; comms.refresh(); const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight; } $('#jun').hidden = !unread; $('#jun').textContent = unread; };
+  $('#jchatbtn').onclick = () => setChat(!chatOpen); $('#jchatclose').onclick = () => setChat(false);
+  $('#jsound').onclick = () => { JKS.on = !JKS.on; try { localStorage.setItem('jk.sound', JKS.on ? '1' : '0'); } catch (e) { /* ignore */ } $('#jsound').textContent = JKS.on ? '🔊' : '🔇'; if (JKS.on) jkSnd.step(); };
+
+  // ---- geometry: a cross (one arm per player), your arm at the bottom
+  function geo() {
+    const n = G ? G.seats.length : 4, mine = me == null ? 0 : me;
+    const t = Math.tan(Math.PI / n), D = 3;
+    const r0f = n === 2 ? 1.6 : D / t, s = Math.min(58, 470 / (r0f + 9)), d = D * s, r0 = r0f * s;
+    const ang = p => Math.PI / 2 + 2 * Math.PI * (((p - mine) % n + n) % n) / n;
+    const at = (a, r, vv) => [500 + r * Math.cos(a) - vv * Math.sin(a), 500 + r * Math.sin(a) + vv * Math.cos(a)];
+    const local = (p, k) => {
+      const a = ang(p);
+      if (k <= 6) return at(a, r0 + s * (0.6 + k), -d);
+      if (k <= 11) return at(a, r0 + s * 7.6, -d + (k - 7) * d / 2);
+      return at(a, r0 + s * (6.6 - (k - 12)), d);
+    };
+    const hole = i => { const N = n * 19, j = ((i + 9) % N + N) % N; return local(Math.floor(j / 19), j % 19); };
+    const safe = (p, k) => at(ang(p), r0 + s * (6.5 - k), 0);
+    const corner = (p, r) => at(ang(p) + Math.PI / n, r, 0);
+    const grave = (p, k) => { const [cx, cy] = corner(p, r0 + 4.9 * s); const a = ang(p) + Math.PI / n; const dx = (k % 2 - .5) * s * 1.15, dy = (Math.floor(k / 2) - .5) * s * 1.15;
+      return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    const avatarAt = p => corner(p, r0 + 8.2 * s);
+    return {n, s, d, r0, ang, hole, safe, grave, avatarAt, mr: s * 0.44};
+  }
+  const posXY = (gm, pos, m) => { const p = pos[m], o = Math.floor(m / 4); return p < 0 ? gm.grave(o, m % 4) : p >= 1000 ? gm.safe(o, p - 1000) : gm.hole(p); };
+
+  // ---- drawing the board (holes, marbles, highlights)
   function drawBoard() {
-    const svg = $('#jboard'); if (!svg || !V) return;
-    const gm = geo(), C = G.colors;
-    // which marbles and holes the selected card can use
-    const live = opts.filter(o => selCard === null || o.card === selCard);
+    const svg = $('#jboard'); if (!svg || !G) return;
+    const gm = geo(), C = G.colors, n = gm.n, s = gm.s;
+    const live = V && V.turn === me ? opts.filter(o => selCard === null || o.card === selCard) : [];
     const pickable = new Set(), targets = new Map();
     for (const o of live) {
       if (selMarble === null) { if (o.m != null) pickable.add(o.m); }
       else if (o.m === selMarble) { if (o.kind === 'swap') pickable.add(o.o); else if (o.kind === 'split') pickable.add(o.m2); if (o.to != null) targets.set(o.to, o); }
     }
-    let h = `<defs>${C.map((c, i) => `<radialGradient id="mg${i}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></radialGradient>`).join('')}</defs>`;
-    h += `<circle cx="500" cy="500" r="470" fill="#5b3a22"/><circle cx="500" cy="500" r="430" fill="#7a4f2e"/><circle cx="500" cy="500" r="370" fill="#6a4428"/>`;
-    for (let s = 0; s < gm.n; s++) {             // each player's stretch of the ring
-      const a0 = gm.ang(s * 19 - 0.5), a1 = gm.ang(s * 19 + 18.5), r = 400, big = 0;
-      h += `<path d="M ${500 + r * Math.cos(a0)} ${500 + r * Math.sin(a0)} A ${r} ${r} 0 ${big} 1 ${500 + r * Math.cos(a1)} ${500 + r * Math.sin(a1)}" stroke="${C[s]}" stroke-opacity=".28" stroke-width="${gm.hr * 2.6}" fill="none"/>`;
-      for (let k = 0; k < 4; k++) { const [x, y] = gm.safe(s, k); h += `<circle cx="${x}" cy="${y}" r="${gm.hr}" fill="#3b2414" stroke="${C[s]}" stroke-width="3"/>`; }
-      for (let k = 0; k < 4; k++) { const [x, y] = gm.grave(s, k); h += `<circle cx="${x}" cy="${y}" r="${gm.hr * .9}" fill="#2b190d" stroke="${C[s]}" stroke-opacity=".5" stroke-width="2"/>`; }
-      const [lx, ly] = gm.pt(s * 19 + 9.5, 335);
-      const seatInfo = G.seats[s];
-      h += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="${C[s]}" font-size="${gm.n === 6 ? 22 : 26}" font-weight="800">${esc(seatInfo && (seatInfo.bot ? '🤖 ' + G.color_names[s] : seatInfo.name || G.color_names[s]) || G.color_names[s])}${V.turn === s ? ' ◀' : ''}</text>`;
+    let h = `<defs>${C.map((c, i) => `<radialGradient id="mg${i}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".8"/></radialGradient>`).join('')}
+      <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9c48f"/><stop offset=".5" stop-color="#d9ab6c"/><stop offset="1" stop-color="#c8955a"/></linearGradient>
+      <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".45"/></filter></defs>`;
+    h += `<g filter="url(#sh)">`;
+    for (let p = 0; p < n; p++) {
+      const deg = gm.ang(p) * 180 / Math.PI - 90, w = 2 * gm.d + 1.9 * s;
+      h += `<rect x="${500 - w / 2}" y="500" width="${w}" height="${gm.r0 + 8.5 * s}" rx="${s * 1.1}" fill="url(#wood)" transform="rotate(${deg} 500 500)"/>`;
     }
-    for (let i = 0; i < gm.N; i++) {
-      const [x, y] = gm.pt(i), base = i % 19 === 0 ? i / 19 : -1, t = targets.get(i);
-      h += `<circle cx="${x}" cy="${y}" r="${gm.hr}" fill="#2b190d" ${base >= 0 ? `stroke="${C[base]}" stroke-width="5"` : 'stroke="#000" stroke-opacity=".35" stroke-width="1.5"'}/>`;
-      if (t) h += `<circle class="jtgt" data-to="${i}" cx="${x}" cy="${y}" r="${gm.hr + 6}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/>`;
+    h += `<circle cx="500" cy="500" r="${gm.r0 + gm.d * (n === 2 ? 1.2 : 1.25)}" fill="url(#wood)"/></g>`;
+    for (let p = 0; p < n; p++) {                    // each player's coloured lane and graveyard
+      const [x0, y0] = gm.safe(p, 0), [x3, y3] = gm.safe(p, 3);
+      h += `<line x1="${x0}" y1="${y0}" x2="${x3}" y2="${y3}" stroke="${C[p]}" stroke-opacity=".35" stroke-width="${s * 1.1}" stroke-linecap="round"/>`;
+      for (let k = 0; k < 4; k++) { const [x, y] = gm.safe(p, k); h += `<circle cx="${x}" cy="${y}" r="${gm.mr * 1.05}" fill="#6b4422" stroke="${C[p]}" stroke-width="3"/>`; }
+      for (let k = 0; k < 4; k++) { const [x, y] = gm.grave(p, k); h += `<circle cx="${x}" cy="${y}" r="${gm.mr * 1.05}" fill="#3d2513" stroke="${C[p]}" stroke-width="2.5" stroke-opacity=".7"/>`; }
     }
-    for (const [to] of targets) if (to >= 1000) { const [x, y] = gm.safe(Math.floor(selMarble / 4), to - 1000); h += `<circle class="jtgt" data-to="${to}" cx="${x}" cy="${y}" r="${gm.hr + 6}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/>`; }
-    const last = V.last && V.last.move;
-    V.pos.forEach((p, m) => {
-      const [x, y] = posXY(gm, m), s = Math.floor(m / 4);
-      const can = pickable.has(m), on = selMarble === m;
-      const moved = last && (last.m === m || last.m2 === m || last.o === m);
-      h += `<g class="jm${can ? ' can' : ''}${on ? ' on' : ''}" data-m="${m}" style="transform:translate(${x}px,${y}px)" ${can ? `role="button" tabindex="0" aria-label="${G.color_names[s]} marble"` : ''}>
-        ${moved ? `<circle r="${gm.hr + 4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>` : ''}
-        ${can ? `<circle r="${gm.hr + 7}" fill="none" stroke="#fff" stroke-width="3" class="pulse"/>` : ''}
-        <circle r="${gm.hr * .82}" fill="url(#mg${s})" stroke="#000" stroke-opacity=".4"/></g>`;
+    for (let i = 0; i < n * 19; i++) {
+      const [x, y] = gm.hole(i), base = i % 19 === 0 ? i / 19 : -1;
+      h += `<circle cx="${x}" cy="${y}" r="${gm.mr * 1.02}" fill="#6b4422" ${base >= 0 ? `stroke="${C[base]}" stroke-width="5"` : 'stroke="#4a2d16" stroke-width="1.5"'}/>`;
+      if (base >= 0) h += `<circle cx="${x}" cy="${y}" r="${gm.mr * .3}" fill="${C[base]}" opacity=".6"/>`;
+    }
+    for (const [to] of targets) {
+      const [x, y] = to >= 1000 ? gm.safe(Math.floor(selMarble / 4), to - 1000) : gm.hole(to);
+      h += `<circle class="jtgt" data-to="${to}" cx="${x}" cy="${y}" r="${gm.mr + 7}" fill="#ffffff22" stroke="#fff" stroke-width="4" stroke-dasharray="7 5"/>`;
+    }
+    if (V) V.pos.forEach((p, m) => {
+      const [x, y] = posXY(gm, V.pos, m), o = Math.floor(m / 4), can = pickable.has(m);
+      h += `<g class="jm${can ? ' can' : ''}${selMarble === m ? ' on' : ''}" id="jm${m}" data-m="${m}" style="transform:translate(${x}px,${y}px)" ${can ? `role="button" tabindex="0" aria-label="${G.color_names[o]} marble ${m % 4 + 1}"` : ''}>
+        ${can ? `<circle r="${gm.mr + 7}" fill="none" stroke="#fff" stroke-width="3.5" class="pulse"/>` : ''}
+        <circle r="${gm.mr}" fill="url(#mg${o})" stroke="#000" stroke-opacity=".45" stroke-width="1.5"/>
+        <text y="${gm.mr * .36}" text-anchor="middle" font-size="${gm.mr * 1.05}" font-weight="900" fill="#fff" stroke="#000" stroke-width="${gm.mr * .12}" paint-order="stroke">${m % 4 + 1}</text></g>`;
     });
-    h += `<text x="500" y="485" text-anchor="middle" fill="#f4eadd" font-size="24" font-weight="700">${V.winner != null ? '🏁 Game over' : V.turn === me ? 'Your turn' : esc(G.color_names[V.turn] || '') + "'s turn"}</text>`;
-    h += `<text x="500" y="520" text-anchor="middle" fill="#c2ae97" font-size="17">${V.deck_left} cards in the deck · deal ${V.deal_no}</text>`;
-    if (V.top) h += `<g transform="translate(470 545)"><rect width="60" height="84" rx="8" fill="#fff"/><text x="30" y="40" text-anchor="middle" font-size="26" font-weight="800" fill="${jkRed(V.top) ? '#c0262d' : '#111'}">${esc(jkRank(V.top))}</text><text x="30" y="68" text-anchor="middle" font-size="24" fill="${jkRed(V.top) ? '#c0262d' : '#111'}">${JK_SUIT[jkSuit(V.top)]}</text></g>`;
+    h += `<g id="jfx"></g>`;
     svg.innerHTML = h;
     svg.querySelectorAll('.jm.can').forEach(el => { el.onclick = () => pickMarble(+el.dataset.m); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickMarble(+el.dataset.m); } }; });
     svg.querySelectorAll('.jtgt').forEach(el => el.onclick = () => { const o = targets.get(+el.dataset.to); if (o) playOpt(o); });
   }
+
+  // ---- overlay: players round the board (picture or video, calls), the cards in the middle
+  const pct = ([x, y]) => `left:${x / 10}%;top:${y / 10}%`;
+  function pileSlot(gm, seat) {
+    const n = gm.n, i = ((seat - (me || 0)) % n + n) % n, w = n === 6 ? 10.5 : 12;
+    const x = 50 + (i - (n - 1) / 2) * w * 0.76, y = 50 + (i % 2 ? -1 : 1) * w * 0.16;
+    return {x, y, rot: (i % 2 ? -8 : 8) + (i - (n - 1) / 2) * 2, w};
+  }
+  function drawOverlay() {
+    const ov = $('#jov'); if (!ov || !G) return;
+    const gm = geo();
+    let h = '';
+    G.seats.forEach((p, s) => {
+      const [x, y] = gm.avatarAt(s), inCall = G.call && G.call[s], vid = callState.remote[s] && callState.remote[s].video;
+      const mine = s === me, turn = V && V.turn === s && G.status === 'active';
+      const face = (mine && callState.video) || vid ? `<video id="jv${s}" autoplay playsinline muted></video>`
+        : p.bot ? '<span class="jav-bot">🤖</span>' : p.empty ? '<span class="jav-bot">＋</span>' : avatar(p, 64);
+      const tools = mine && G.status !== 'finished' && G.status !== 'aborted' ? `<div class="jav-tools">${callState.on
+          ? `<button class="jcallb on" id="jmic" title="${callState.muted ? 'Unmute' : 'Mute'}">${callState.muted ? '🔇' : '🎙'}</button><button class="jcallb end" id="jhang" title="Leave the call">📞</button>`
+          : `<button class="jcallb" id="jvoice" title="Join the voice chat">🎙</button><button class="jcallb" id="jvideo" title="Join the video chat">📹</button>`}</div>`
+        : inCall ? `<div class="jav-tools"><span class="jcallb on" title="In the ${inCall} chat">${inCall === 'video' ? '📹' : '🎙'}</span></div>` : '';
+      const bub = bubbles[s] && Date.now() - bubbles[s].at < 5000 ? `<div class="jbub">${esc(bubbles[s].text)}</div>` : '';
+      const cards = V && G.status === 'active' ? `<span class="jav-cards" title="cards in hand">🂠 ${V.hand_sizes[s]}</span>` : '';
+      h += `<div class="jav${turn ? ' turn' : ''}${mine ? ' me' : ''}" style="${pct([x, y])};--c:${G.colors[s]}" data-seat="${s}">
+        ${bub}<div class="jav-pic">${face}</div><div class="jav-name">${esc(p.bot ? G.color_names[s] + ' bot' : p.empty ? 'Free seat' : p.name || '')}${p.away ? ' ⚠' : ''}</div>${cards}${tools}</div>`;
+    });
+    if (V) G.seats.forEach((p, s) => {
+      const c = V.lastc && V.lastc[s]; if (!c) return;
+      const sl = pileSlot(gm, s), top = V.last && V.last.seat === s;
+      h += `<div class="jpile${top ? ' jnew' : ''}" id="jp${s}" style="left:${sl.x}%;top:${sl.y}%;width:${sl.w}%;--r:${sl.rot}deg;--c:${G.colors[s]}">${jkCardHtml(c, G.mode)}<span class="jpile-dot"></span></div>`;
+    });
+    if (G.status === 'finished' || G.status === 'aborted') h += `<div class="jturn">${G.status === 'finished' && G.winner != null && G.winner >= 0 ? '🏆 Game over · Team ' + esc(jkTeamName(G, G.winner)) + ' wins' : 'Game over'}</div>`;
+    if (V && G.status === 'active') h += `<div class="jturn">${sent ? 'Playing…' : V.turn === me ? 'Your turn' : esc(G.color_names[V.turn] || '') + "'s turn"} · ${V.deck_left} in deck</div>`;
+    ov.innerHTML = h;
+    // live video into the picture circles
+    G.seats.forEach((p, s) => {
+      const el = $('#jv' + s); if (!el) return;
+      const st = s === me ? callState.stream : callState.remote[s] && callState.remote[s].stream;
+      if (st && el.srcObject !== st) el.srcObject = st;
+    });
+    const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
+    on('jvoice', () => joinCall(false)); on('jvideo', () => joinCall(true)); on('jhang', leaveCall);
+    on('jmic', () => { callState.muted = !callState.muted; if (callState.stream) callState.stream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; }); drawOverlay(); });
+  }
+
+  // ---- table call: everyone in the call connects to everyone else (fine for up to 6)
+  const callState = {on: false, video: false, muted: false, stream: null, pcs: {}, remote: {}, ice: null};
+  async function iceServers() { if (!callState.ice) { try { callState.ice = (await api('/api/rtc-config')).iceServers; } catch (e) { callState.ice = [{urls: 'stun:stun.l.google.com:19302'}]; } } return callState.ice; }
+  async function joinCall(video) {
+    if (callState.on || me == null) return;
+    try {
+      callState.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}, video: video ? {width: {ideal: 480}, height: {ideal: 480}, facingMode: 'user'} : false});
+    } catch (e) {
+      toast(`${video ? 'Camera' : 'Microphone'} not available (${e.name}). Allow it for this site in the browser's site settings${navigator.brave ? ', and in Brave check Autoplay too' : ''}.`, true);
+      if (video) return joinCall(false);
+      return;
+    }
+    callState.on = true; callState.video = !!video && callState.stream.getVideoTracks().length > 0; callState.muted = false;
+    send({t: 'rtc', data: {type: 'join', video: callState.video}});
+    drawOverlay();
+  }
+  function leaveCall() {
+    send({t: 'rtc', data: {type: 'leave'}});
+    Object.keys(callState.pcs).forEach(dropPeer);
+    if (callState.stream) callState.stream.getTracks().forEach(t => t.stop());
+    Object.assign(callState, {on: false, video: false, stream: null});
+    drawOverlay();
+  }
+  function dropPeer(s) {
+    s = +s; const pc = callState.pcs[s]; if (pc) { try { pc.close(); } catch (e) { /* ignore */ } }
+    delete callState.pcs[s]; delete callState.remote[s];
+    const a = $('#ja' + s); if (a) a.remove();
+  }
+  async function peer(s) {
+    if (callState.pcs[s]) return callState.pcs[s];
+    const pc = new RTCPeerConnection({iceServers: await iceServers()});
+    callState.pcs[s] = pc;
+    callState.stream.getTracks().forEach(t => pc.addTrack(t, callState.stream));
+    if (!callState.video) pc.addTransceiver('video', {direction: 'recvonly'});
+    pc.onicecandidate = e => { if (e.candidate) send({t: 'rtc', data: {type: 'ice', to: s, c: e.candidate}}); };
+    pc.ontrack = e => {
+      const st = e.streams[0] || new MediaStream([e.track]);
+      callState.remote[s] = {stream: st, video: st.getVideoTracks().some(t => t.readyState === 'live')};
+      let a = $('#ja' + s); if (!a) { a = document.createElement('audio'); a.id = 'ja' + s; a.autoplay = true; $('#jaudio').append(a); }
+      a.srcObject = st; a.play().catch(() => {});
+      e.track.onunmute = () => { callState.remote[s].video = st.getVideoTracks().some(t => !t.muted); drawOverlay(); };
+      drawOverlay();
+    };
+    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) { dropPeer(s); drawOverlay(); } };
+    return pc;
+  }
+  async function offerTo(s) {
+    const pc = await peer(s);
+    await pc.setLocalDescription(await pc.createOffer());
+    send({t: 'rtc', data: {type: 'offer', to: s, sdp: pc.localDescription}});
+  }
+  async function onRtc(d) {
+    const s = d.from;
+    try {
+      if (d.type === 'leave') { dropPeer(s); drawOverlay(); return; }
+      if (!callState.on) return;
+      if (d.type === 'join') { send({t: 'rtc', data: {type: 'hello', to: s}}); if (me < s) await offerTo(s); }
+      else if (d.type === 'hello') { if (me < s) await offerTo(s); }
+      else if (d.type === 'offer') { const pc = await peer(s); await pc.setRemoteDescription(d.sdp); await pc.setLocalDescription(await pc.createAnswer()); send({t: 'rtc', data: {type: 'answer', to: s, sdp: pc.localDescription}}); }
+      else if (d.type === 'answer') { const pc = callState.pcs[s]; if (pc) await pc.setRemoteDescription(d.sdp); }
+      else if (d.type === 'ice') { const pc = callState.pcs[s]; if (pc) await pc.addIceCandidate(d.c).catch(() => {}); }
+    } catch (e) { console.warn('call', e); }
+  }
+
+  // ---- animations: the card flies in and flips, marbles hop hole by hole, knock-outs and homecomings
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function flyCard(gm, seat, card, fast) {
+    const ov = $('#jov'); if (!ov || !card) return;
+    const [ax, ay] = gm.avatarAt(seat), sl = pileSlot(gm, seat);
+    const el = document.createElement('div');
+    el.className = 'jfly'; el.style.cssText = `left:${ax / 10}%;top:${ay / 10}%;width:${sl.w}%`;
+    el.innerHTML = jkCardHtml(card, G.mode);
+    ov.append(el); jkSnd.card();
+    await sleep(30);
+    el.classList.add('go'); el.style.left = sl.x + '%'; el.style.top = sl.y + '%'; el.style.setProperty('--r', sl.rot + 'deg');
+    await sleep(fast ? 300 : 650);
+  }
+  function hopTo(el, [x, y], ms) { el.style.transition = `transform ${ms}ms cubic-bezier(.3,.6,.4,1)`; el.style.transform = `translate(${x}px,${y}px)`; }
+  function stepsFor(gm, pos, m, steps) {
+    const p = pos[m], o = Math.floor(m / 4), N = gm.n * 19, out = [];
+    if (p >= 1000) { for (let j = 1; j <= steps; j++) out.push(gm.safe(o, p - 1000 + j)); return out; }
+    if (steps < 0) { for (let j = 1; j <= -steps; j++) out.push(gm.hole(((p - j) % N + N) % N)); return out; }
+    const r0 = ((p - o * 19) % N + N) % N;
+    for (let j = 1; j <= steps; j++) { const r = r0 + j; out.push(r < N ? gm.hole((o * 19 + r) % N) : gm.safe(o, r - N)); }
+    return out;
+  }
+  function burst(gm, [x, y], color, emoji) {
+    const fx = $('#jfx'); if (!fx) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.innerHTML = `${Array.from({length: 10}, (_, i) => { const a = i / 10 * Math.PI * 2; return `<circle class="jspark" cx="${x}" cy="${y}" r="${gm.mr * .3}" fill="${color}" style="--dx:${Math.cos(a) * gm.s * 1.6}px;--dy:${Math.sin(a) * gm.s * 1.6}px"/>`; }).join('')}
+      <text class="jemoji" x="${x}" y="${y - gm.mr}" text-anchor="middle" font-size="${gm.s * 1.1}">${emoji}</text>`;
+    fx.append(g); setTimeout(() => g.remove(), 1100);
+  }
+  async function animate(prevV, nextV, fast) {
+    const gm = geo(), last = nextV.last; if (!last) return;
+    const mv = last.move, dt = fast ? 45 : 115;
+    flyCard(gm, last.seat, last.card, fast);
+    const marble = m => document.getElementById('jm' + m);
+    const pos = prevV.pos.slice();
+    const walk = async (m, steps) => {
+      const el = marble(m); if (!el) return;
+      for (const pt of stepsFor(gm, pos, m, steps)) { hopTo(el, pt, dt); jkSnd.step(); await sleep(dt + 10); }
+    };
+    if (mv.kind === 'out') { const el = marble(mv.m); if (el) { hopTo(el, gm.hole(Math.floor(mv.m / 4) * 19), fast ? 150 : 380); jkSnd.out(); await sleep(fast ? 160 : 400); } }
+    else if (mv.kind === 'move' || mv.kind === 'split') {
+      await walk(mv.m, mv.steps); pos[mv.m] = mv.to;
+      if (mv.kind === 'split') { await walk(mv.m2, mv.steps2); pos[mv.m2] = mv.to2; }
+    } else if (mv.kind === 'swap') {
+      const a = marble(mv.m), b = marble(mv.o);
+      if (a && b) { hopTo(a, posXY(gm, prevV.pos, mv.o), 450); hopTo(b, posXY(gm, prevV.pos, mv.m), 450); jkSnd.out(); await sleep(480); }
+    } else await sleep(fast ? 200 : 450);
+    const kills = (mv.kill || []).concat(mv.kill2 || []);
+    for (const k of kills) {
+      const el = marble(k), at = posXY(gm, prevV.pos, k);
+      burst(gm, at, G.colors[Math.floor(k / 4)], '💥'); jkSnd.kill();
+      if (el) { await sleep(fast ? 80 : 250); hopTo(el, gm.grave(Math.floor(k / 4), k % 4), fast ? 250 : 650); }
+    }
+    for (const [m, to] of [[mv.m, mv.to], [mv.m2, mv.to2]]) {
+      if (m != null && to >= 1000 && !(prevV.pos[m] >= 1000)) { burst(gm, gm.safe(Math.floor(m / 4), to - 1000), '#ffd84a', '🏠'); jkSnd.home(); }
+    }
+    await sleep(kills.length ? (fast ? 300 : 700) : (fast ? 60 : 200));
+  }
+  async function pump() {
+    if (busy) return; busy = true;
+    while (queue.length) {
+      const m = queue.shift();
+      const nv = m.view || null;
+      if (V && nv && G && nv.plies === V.plies + 1 && nv.last && document.visibilityState !== 'hidden') {
+        try { await animate(V, nv, queue.length > 0); } catch (e) { console.warn(e); }
+      }
+      take(m);
+    }
+    busy = false;
+  }
+  function take(m) {
+    const was = V ? V.plies : -1;
+    G = m.game; V = m.view || null; me = m.me; opts = m.options || []; explain = m.explain || explain; sent = false;
+    if (V && V.plies !== was) { selCard = null; selMarble = null; if (was >= 0 && V.turn === me && G.status === 'active') { toast('Your turn'); jkTone(740, .12, 'sine', .1); } }
+    document.title = (V && V.turn === me && G.status === 'active' ? '▶ ' : '') + 'Jackaroo';
+    draw();
+  }
+
+  // ---- choosing a card and a move
   function pickMarble(m) {
     const live = opts.filter(o => selCard === null || o.card === selCard);
-    if (selMarble !== null) {               // second click: a swap partner or the other half of a 7
+    if (selMarble !== null) {
       const o = live.filter(x => x.m === selMarble && (x.o === m || x.m2 === m));
       if (o.length === 1) return playOpt(o[0]);
-      if (o.length) { selMarble = selMarble; drawOpts(o); return; }
+      if (o.length) { drawOpts(o); return; }
     }
     const mine = live.filter(o => o.m === m);
     if (selCard === null && mine.length) selCard = mine[0].card;
@@ -1460,8 +1784,7 @@ function viewJk(v, gid) {
     selMarble = m; draw();
   }
   function optText(o) {
-    const nm = m => (Math.floor(m / 4) === me ? 'your' : G.color_names[Math.floor(m / 4)].toLowerCase()) + ' marble';
-    const where = p => p >= 1000 ? `safe hole ${p - 999}` : '';
+    const nm = m => (Math.floor(m / 4) === me ? 'your' : G.color_names[Math.floor(m / 4)].toLowerCase()) + ` marble ${m % 4 + 1}`;
     const kills = (o.kill || []).concat(o.kill2 || []).length ? ' 💥' : '';
     if (o.kind === 'burn') return 'Burn this card (no move possible)';
     if (o.kind === 'out') return `Bring a ${G.color_names[Math.floor(o.m / 4)].toLowerCase()} marble out${kills}`;
@@ -1469,41 +1792,38 @@ function viewJk(v, gid) {
     if (o.kind === 'discard') return `${G.color_names[o.target]} throws away card ${o.pick + 1} (face down)`;
     if (o.kind === 'skip') return `${G.color_names[o.target]} loses their next turn`;
     if (o.kind === 'split') return `${nm(o.m)} ${o.steps} + ${nm(o.m2)} ${o.steps2}${kills}`;
-    return `${o.other ? 'Push ' : 'Move '}${nm(o.m)} ${o.steps < 0 ? 'back 4' : o.steps}${o.to >= 1000 ? ' into ' + where(o.to) : ''}${o.king ? ' (knocking home what it passes)' : ''}${kills}`;
+    return `${o.other ? 'Push ' : 'Move '}${nm(o.m)} ${o.steps < 0 ? 'back 4' : o.steps}${o.to >= 1000 ? ` into safe hole ${o.to - 999}` : ''}${o.king ? ' (knocking home what it passes)' : ''}${kills}`;
   }
   function drawOpts(list) {
     const box = $('#jopts'); if (!box) return;
-    if (!V || V.winner != null || V.turn !== me) { box.innerHTML = ''; return; }
+    if (!V || !G || G.status !== 'active' || V.turn !== me) { box.innerHTML = ''; return; }
     const burning = opts.length && opts[0].kind === 'burn';
-    if (selCard === null) {
-      box.innerHTML = `<div class="small muted">${burning ? '🔥 None of your cards can move. Pick a card to burn.' : 'Pick a card, then a glowing marble (or a choice below).'}</div>`;
-      return;
-    }
+    if (selCard === null) { box.innerHTML = `<div class="small muted jhint">${burning ? '🔥 None of your cards can move. Pick a card to burn.' : 'Pick a card, then a glowing marble (or a choice here).'}</div>`; return; }
     const live = list || opts.filter(o => o.card === selCard && (selMarble === null || o.m === selMarble));
     const show = live.slice(0, 40);
-    box.innerHTML = `<div class="small muted" style="margin-bottom:6px">${esc(explain[V.hand[selCard]] || '')}</div>
-      <div class="jopts">${show.map((o, i) => `<button class="btn sm" data-i="${opts.indexOf(o)}">${esc(optText(o))}</button>`).join('')}${live.length > 40 ? `<span class="small muted">…tap a marble to see fewer choices</span>` : ''}
+    box.innerHTML = `<div class="small muted jhint">${esc(explain[V.hand[selCard]] || '')}</div>
+      <div class="jopts">${show.map(o => `<button class="btn sm" data-i="${opts.indexOf(o)}">${esc(optText(o))}</button>`).join('')}${live.length > 40 ? '<span class="small muted">…tap a marble to see fewer choices</span>' : ''}
       <button class="btn sm jcancel" id="junsel">Cancel</button></div>`;
     box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => playOpt(opts[+b.dataset.i]));
     $('#junsel').onclick = () => { selCard = null; selMarble = null; draw(); };
   }
   function playOpt(o) {
     const i = opts.indexOf(o); if (i < 0) return;
+    jkAudio();
     send({t: 'play', plies: V.plies, i});
-    selCard = null; selMarble = null; advice = null; opts = []; draw();
+    sent = true; selCard = null; selMarble = null; advice = null; opts = []; draw();
   }
   function drawHand() {
     const box = $('#jhand'); if (!box) return;
-    if (me == null || !V) { box.innerHTML = ''; return; }
+    if (me == null || !V || !G || G.status !== 'active') { box.innerHTML = ''; return; }
     const playable = new Set(opts.map(o => o.card));
-    box.innerHTML = `<div class="jhand">${V.hand.map((c, i) => `<button class="jcardb${selCard === i ? ' on' : ''}${V.turn === me && !playable.has(i) ? ' dim' : ''}" data-i="${i}" title="${esc(explain[c] || '')}" aria-label="${esc(explain[c] || c)}">${jkCard(c)}</button>`).join('') || '<span class="small muted">No cards: waiting for the next deal.</span>'}</div>`;
-    box.querySelectorAll('.jcardb').forEach(b => b.onclick = () => {
+    if (sent) { box.innerHTML = `<div class="jhand2">${V.hand.map(c => `<span class="jcardb2 dim">${jkCardHtml(c, G.mode)}</span>`).join('')}</div>`; return; }
+    box.innerHTML = `<div class="jhand2">${V.hand.map((c, i) => `<button class="jcardb2${selCard === i ? ' on' : ''}${V.turn === me && !playable.has(i) ? ' dim' : ''}" data-i="${i}" title="${esc(explain[c] || '')}" aria-label="${esc(explain[c] || c)}">${jkCardHtml(c, G.mode)}</button>`).join('') || '<span class="small muted">No cards: waiting for the next deal.</span>'}</div>`;
+    box.querySelectorAll('.jcardb2').forEach(b => b.onclick = () => {
+      jkAudio();
       const i = +b.dataset.i;
       if (V.turn !== me) { toast(explain[V.hand[i]] || ''); return; }
-      selCard = selCard === i ? null : i; selMarble = null;
-      const own = opts.filter(o => o.card === i);
-      if (own.length === 1 && (own[0].kind === 'burn' || own[0].kind === 'skip')) { /* still ask: show the single choice */ }
-      draw();
+      selCard = selCard === i ? null : i; selMarble = null; draw();
     });
   }
   function drawInfo() {
@@ -1512,10 +1832,10 @@ function viewJk(v, gid) {
     const teamOf = s => G.teams.findIndex(t => t.includes(s));
     let h = `<section class="card" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><b>🃏 ${esc(JK_LAYOUT_NAME[G.layout])}</b><span class="tag">${G.mode === 'complex' ? 'Complex' : 'Basic'}${G.quick ? ' · quick' : ''}${G.practice ? ' · practice' : ''}</span></div>`;
     h += G.teams.map((t, ti) => `<div class="jteamrow"><span class="small muted">Team ${ti + 1}</span>${t.map(s => {
-      const p = G.seats[s], cnt = V ? V.hand_sizes[s] : 0, safe = V ? V.pos.slice(s * 4, s * 4 + 4).filter(x => x >= 1000).length : 0;
+      const p = G.seats[s], safe = V ? V.pos.slice(s * 4, s * 4 + 4).filter(x => x >= 1000).length : 0;
       const who = p.empty ? (G.status === 'waiting' ? `<button class="btn sm" data-sit="${s}">${mine ? 'Move here' : 'Sit here'}</button>${creator ? `<button class="btn sm" data-bot="${s}">🤖 Add bot</button>` : ''}` : '<i class="muted">empty</i>')
         : p.bot ? `🤖 Bot${creator && G.status === 'waiting' ? ` <button class="btn sm" data-unbot="${s}">Remove</button>` : ''}` : `<a href="/u/${encodeURIComponent(p.username || '')}" data-link>${esc(p.name || '')}</a>${p.id === ME.id ? ' <span class="tag">you</span>' : ''}${p.online ? '<span class="dot-on" title="online"></span>' : ''}${p.away ? ` <span class="away" data-until="${p.away}"></span>` : ''}`;
-      return `<div class="jseatrow${V && V.turn === s ? ' turn' : ''}" style="--c:${G.colors[s]}"><span class="jdot"></span><b>${G.color_names[s]}</b><span style="flex:1;min-width:0">${who}</span>${V ? `<span class="small muted" title="cards in hand · marbles safe">🂠${cnt} · 🏠${safe}/4</span>` : ''}</div>`;
+      return `<div class="jseatrow${V && V.turn === s && G.status === 'active' ? ' turn' : ''}" style="--c:${G.colors[s]}"><span class="jdot"></span><b>${G.color_names[s]}</b><span style="flex:1;min-width:0">${who}</span>${V ? `<span class="small muted" title="marbles in safe holes">🏠 ${safe}/4</span>` : ''}</div>`;
     }).join('')}</div>`).join('');
     if (G.status === 'waiting') {
       const full = G.seats.every(x => !x.empty);
@@ -1554,20 +1874,21 @@ function viewJk(v, gid) {
     const myTurn = V.turn === me;
     box.innerHTML = `<section class="card" style="display:grid;gap:8px"><b>🎓 Learn mode</b>
       <div class="small muted">Tap any card in your hand to read what it does. ${myTurn ? 'Ask for the best play when you are unsure.' : 'Wait for your turn to ask for the best play.'}</div>
-      ${myTurn ? `<div><button class="btn sm pri" id="jask">💡 Best card to play</button></div>` : ''}
+      ${myTurn ? '<div><button class="btn sm pri" id="jask">💡 Best card to play</button></div>' : ''}
       ${advice && advice.plies === V.plies ? `<ol class="jadv">${advice.items.map((a, k) => `<li><span>${esc(a.why)}</span> <button class="btn sm" data-adv="${k}">${k === 0 ? 'Play this' : 'Play'}</button></li>`).join('')}</ol>` : ''}</section>`;
     const ask = $('#jask'); if (ask) ask.onclick = () => send({t: 'advice'});
     box.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => { const a = advice.items[+b.dataset.adv]; const o = opts[a.index]; if (o) playOpt(o); });
     box.querySelectorAll('[data-adv]').forEach(b => b.onmouseenter = () => { const a = advice.items[+b.dataset.adv]; const o = opts[a.index]; if (o) { selCard = o.card; selMarble = o.m != null ? o.m : null; drawBoard(); drawHand(); } });
   }
   function drawLog() {
-    const box = $('#jlog'); if (!box || !V) { if (box) box.innerHTML = ''; return; }
-    box.innerHTML = V.log.length ? `<section class="card jlogc"><b>What happened</b><ul>${V.log.slice(-8).reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>` : '';
+    const box = $('#jlog'); if (!box) return;
+    box.innerHTML = V && V.log.length ? `<section class="card jlogc"><b>What happened</b><ul>${V.log.slice(-8).reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>` : '';
   }
-  function draw() { drawBoard(); drawHand(); drawOpts(); drawInfo(); drawLearn(); drawLog(); comms.refresh(); }
+  function draw() { drawBoard(); drawOverlay(); drawHand(); drawOpts(); drawInfo(); drawLearn(); drawLog(); if (chatOpen) comms.refresh(); }
   const tick = setInterval(() => {
     const t = $('#jtimer'); if (t) { const s = Math.max(0, Math.round((+t.dataset.until - Date.now()) / 1000)); t.textContent = `⏱ ${s} s left for this turn (then the best move is played automatically)`; }
     document.querySelectorAll('#jinfo .away[data-until]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.until - Date.now()) / 1000)); el.textContent = `⚠ disconnected · ${s}s`; });
+    if (Object.keys(bubbles).some(s => Date.now() - bubbles[s].at > 5000 && !bubbles[s].gone)) { Object.values(bubbles).forEach(b => { if (Date.now() - b.at > 5000) b.gone = true; }); if (!busy) drawOverlay(); }
   }, 500);
   function connect() {
     if (closed) return;
@@ -1576,22 +1897,23 @@ function viewJk(v, gid) {
     ws.onopen = () => { retry = 0; };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
-      if (m.t === 'state') {
-        G = m.game; V = m.view || null; me = m.me; opts = m.options || []; explain = m.explain || explain;
-        if (V && V.plies !== lastPlies) { selCard = null; selMarble = null; if (lastPlies >= 0 && V.turn === me && G.status === 'active') toast('Your turn'); lastPlies = V.plies; }
-        document.title = (V && V.turn === me && G.status === 'active' ? '▶ ' : '') + 'Jackaroo';
-        draw();
-      } else if (m.t === 'advice') { advice = m; drawLearn(); if (m.items[0]) { const o = opts[m.items[0].index]; if (o) { selCard = o.card; selMarble = o.m != null ? o.m : null; drawBoard(); drawHand(); drawOpts(); } } }
+      if (m.t === 'state') { queue.push(m); pump(); }
+      else if (m.t === 'advice') { advice = m; drawLearn(); if (m.items[0]) { const o = opts[m.items[0].index]; if (o) { selCard = o.card; selMarble = o.m != null ? o.m : null; drawBoard(); drawHand(); drawOpts(); } } }
       else if (m.t === 'chat_history') comms.setHistory(m.msgs);
-      else if (m.t === 'chat') comms.onChat(m.msg);
-      else if (m.t === 'rtc') comms.onRtc(m.data);
+      else if (m.t === 'chat') {
+        comms.onChat(m.msg);
+        const s = G ? G.seats.findIndex(x => x.id === m.msg.user_id) : -1;
+        if (s >= 0) { bubbles[s] = {text: m.msg.kind === 'text' ? m.msg.text : m.msg.kind === 'image' ? '📷 Picture' : '🎤 Voice message', at: Date.now()}; if (!busy) drawOverlay(); }
+        if (!chatOpen && m.msg.user_id !== ME.id) { unread++; $('#jun').hidden = false; $('#jun').textContent = unread; }
+      }
+      else if (m.t === 'rtc') onRtc(m.data);
       else if (m.t === 'say') toast(m.msg, true);
       else if (m.t === 'error') { closed = true; v.innerHTML = `<h1>${esc(m.msg)}</h1><p><a href="/jackaroo" data-link>Back to Jackaroo</a></p>`; }
     };
     ws.onclose = () => { clearInterval(ping); if (!closed) setTimeout(connect, Math.min(15000, 800 * 2 ** retry++)); };
   }
   connect();
-  cleanup = () => { closed = true; clearInterval(tick); comms.cleanup(); if (ws) ws.close(); };
+  cleanup = () => { closed = true; clearInterval(tick); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
 }
 
 function viewGame(v, gid) {

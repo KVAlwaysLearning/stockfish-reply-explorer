@@ -407,6 +407,7 @@ def apply(st, seat, move, rng=None):
     if kills:
         text += " and sent " + ", ".join(COLOR_NAMES[owner(o)].lower() for o in kills) + " home"
     st["played"][seat] += 1
+    st.setdefault("lastc", [None] * st["n"])[seat] = card      # each player's last card, shown in the middle
     st["plies"] += 1
     st["last"] = {"seat": seat, "card": card, "move": move}
     st["log"] = (st["log"] + [text])[-40:]
@@ -460,6 +461,7 @@ def view(st, seat=None, reveal=False):
     v["teams"] = LAYOUTS[st["layout"]]
     v["target"] = target(st)
     v["last"] = st.get("last")
+    v["lastc"] = st.get("lastc") or [None] * st["n"]
     if reveal:
         v["hands"] = st["hands"]
     return v
