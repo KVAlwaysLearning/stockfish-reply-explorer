@@ -44,6 +44,15 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS blocks (
         blocker_id TEXT NOT NULL, blocked_id TEXT NOT NULL, created BIGINT NOT NULL,
         PRIMARY KEY (blocker_id, blocked_id))""",
+    # Jackaroo games: seats is a JSON list (user id, "bot" or null); state is the whole game as JSON
+    """CREATE TABLE IF NOT EXISTS jk_games (
+        id TEXT PRIMARY KEY, layout TEXT NOT NULL, mode TEXT NOT NULL, quick INTEGER NOT NULL DEFAULT 0,
+        learn INTEGER NOT NULL DEFAULT 0, creator_id TEXT NOT NULL, seats TEXT NOT NULL, status TEXT NOT NULL,
+        winner INTEGER, reason TEXT, state TEXT, created BIGINT NOT NULL, started BIGINT, ended BIGINT, updated BIGINT)""",
+    "CREATE INDEX IF NOT EXISTS jk_status ON jk_games (status)",
+    """CREATE TABLE IF NOT EXISTS jk_players (
+        game_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (game_id, user_id))""",
+    "CREATE INDEX IF NOT EXISTS jk_players_user ON jk_players (user_id)",
     """CREATE TABLE IF NOT EXISTS dm_reads (
         user_id TEXT NOT NULL, room TEXT NOT NULL, last_read BIGINT NOT NULL, PRIMARY KEY (user_id, room))""",
 ]

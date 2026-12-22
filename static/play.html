@@ -179,6 +179,37 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .cand[data-n]{cursor:pointer;transition:background .15s}
 .cand[data-n]:hover,.cand.on{background:color-mix(in srgb,var(--c) 12%,transparent)}
 .cand .hear{float:right;font-size:12px;font-weight:700;color:var(--c)}
+.gametabs{justify-self:start;grid-column:1/-1}.gametabs a{border:0;background:none;padding:8px 16px;border-radius:8px;color:var(--muted);font-weight:700;text-decoration:none}.gametabs a.on{background:var(--acc);color:#1d130c}
+.seg.wrap{flex-wrap:wrap}
+.jteam{display:grid;gap:4px;margin-right:14px}
+.jseatb{display:flex;gap:6px;align-items:center;border:2px solid transparent;background:var(--panel2);color:var(--ink);border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
+.jseatb.on{border-color:var(--c)}
+.jdot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;box-shadow:inset 0 -2px 3px #0005}
+.jk{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:18px;align-items:start}
+@media (max-width:900px){.jk{grid-template-columns:minmax(0,1fr)}}
+.jk-main{display:grid;gap:12px;min-width:0}
+.jk-boardwrap{position:relative;width:min(100%,max(320px,calc(100vh - 250px)));margin:0 auto}
+#jboard{width:100%;height:auto;display:block}
+.jm{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.jm.can{cursor:pointer}
+.jm .pulse{animation:jpulse 1.1s ease-in-out infinite}
+@keyframes jpulse{50%{stroke-opacity:.25}}
+.jtgt{cursor:pointer}
+.jk-side{display:grid;gap:12px;min-width:0}
+.jhand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.jcardb{border:0;background:none;padding:0;cursor:pointer;border-radius:12px;transition:transform .15s}
+.jcardb.on{transform:translateY(-10px)}.jcardb.on .jcard{outline:3px solid var(--acc)}
+.jcardb.dim{opacity:.5}
+.jcardb:focus-visible{outline:3px solid var(--acc)}
+.jcard{display:grid;grid-template-rows:auto 1fr auto;width:72px;height:104px;background:#fffdf8;color:#16110c;border-radius:10px;padding:6px 8px;box-shadow:0 4px 12px #0008;font:800 20px/1 Archivo,sans-serif}
+.jcard.red{color:#c0262d}.jcard i{font-style:normal;font-size:34px;align-self:center;justify-self:center}.jcard .flip{transform:rotate(180deg);justify-self:end}
+.jopts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn.jcancel{background:none;border:1px solid var(--line)}
+.jteamrow{display:grid;gap:4px}
+.jseatrow{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--panel2);border-left:4px solid var(--c);flex-wrap:wrap}
+.jseatrow.turn{box-shadow:0 0 0 2px var(--c)}
+.jadv{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.jlogc ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted);display:grid;gap:2px}
 .nbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#1d130c;font-size:11px;font-weight:800;line-height:18px;text-align:center;margin-left:3px}
 #notes{position:fixed;right:14px;bottom:14px;display:grid;gap:8px;z-index:60;max-width:min(420px,calc(100vw - 28px))}
 .note{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 30px #0008}
@@ -413,6 +444,8 @@ async function route() {
   if (p.startsWith('/g/')) return viewGame(v, p.slice(3));
   if (p === '/admin') return viewAdmin(v);
   if (p === '/people') return viewPeople(v);
+  if (p === '/jackaroo') return viewJkHome(v);
+  if (p.startsWith('/j/')) return viewJk(v, p.slice(3));
   if (p === '/messages') return viewMessages(v);
   if (p.startsWith('/dm/')) return viewDM(v, decodeURIComponent(p.slice(4)));
   v.innerHTML = '<h1>Page not found</h1><p><a href="/" data-link>Back to the start</a></p>';
@@ -475,7 +508,7 @@ async function viewHome(v) {
   document.title = 'Play · Chess';
   const s = Object.assign({mode: 'engine', color: 'white', level: 3, learn: true, timed: false, same: true,
     w_min: 10, w_inc: 5, b_min: 10, b_inc: 5}, loadSetup());
-  v.innerHTML = `<div class="home">
+  v.innerHTML = `<div class="home">${jkTabs('chess')}
     <section class="card setup" aria-label="New game">
       <h2>New game</h2>
       <div><div class="lbl">Opponent</div><div class="seg" id="smode"><button data-v="engine">The computer (Stockfish)</button><button data-v="friend">A friend (send a link)</button></div></div>
@@ -974,7 +1007,7 @@ const PIECE_TIPS = {p: 'Pawns move straight forward one square (two from their s
 
 // ------------------------------------------------------------------ game view
 // ---- chat, voice and video calls: used by games between two players and by direct messages
-// o = {send, canChat(), readOnly(), other() -> {name} | null, who, savedNote, uploadQuery(), floatEl()}
+// o = {send, canChat(), readOnly(), other() -> {name} | null, who, savedNote, uploadQuery(), floatEl(), canCall()?}
 function makeComms(o) {
   let chatMsgs = [], chatReady = false, muted = false;
   // ---- chat (games between two players)
@@ -1109,7 +1142,8 @@ function makeComms(o) {
     const other = o.other();
     ring.innerHTML = callState === 'incoming' ? `<div class="ring">${theirVideo ? '📹' : '📞'} <b>${esc(other ? other.name : o.who)}</b> wants a ${theirVideo ? 'video call' : 'voice chat'}
       ${theirVideo ? '<button class="btn sm pri" id="caccv">Join with video</button><button class="btn sm" id="cacc">Audio only</button>' : '<button class="btn sm pri" id="cacc">Join</button>'}<button class="btn sm" id="cdec">Not now</button></div>` : '';
-    if (callState === 'idle') bar.innerHTML = `<button class="btn sm" id="cstart" ${other ? '' : 'disabled'}>🎙 Voice</button><button class="btn sm" id="cstartv" ${other ? '' : 'disabled'}>📹 Video</button><button class="btn sm" id="ctestcam" title="Check your camera and microphone">🔧 Test camera</button>`;
+    if (callState === 'idle' && o.canCall && !o.canCall()) bar.innerHTML = '<span class="small muted" title="Calls work in 2-player games">Text, pictures and voice notes</span>';
+    else if (callState === 'idle') bar.innerHTML = `<button class="btn sm" id="cstart" ${other ? '' : 'disabled'}>🎙 Voice</button><button class="btn sm" id="cstartv" ${other ? '' : 'disabled'}>📹 Video</button><button class="btn sm" id="ctestcam" title="Check your camera and microphone">🔧 Test camera</button>`;
     else if (callState === 'calling') bar.innerHTML = `<span class="spin"></span> Calling… <button class="btn sm" id="cend">Cancel</button>`;
     else if (callState === 'connecting') bar.innerHTML = `<span class="spin"></span> Connecting… <button class="btn sm" id="cend">Hang up</button>`;
     else if (callState === 'live') bar.innerHTML = `<span class="live"></span><span id="ctime">0:00</span>
@@ -1248,6 +1282,316 @@ function makeComms(o) {
     get busy() { return callState !== 'idle'; },
     cleanup() { clearInterval(callTick); if (callState !== 'idle') endCall(true); if (rec) rec.stop(); },
   };
+}
+
+// ================================================================== Jackaroo
+const JK_SUIT = {S: '♠', H: '♥', D: '♦', C: '♣'};
+const jkRank = c => c.split('#')[0].slice(0, -1);
+const jkSuit = c => c.split('#')[0].slice(-1);
+const jkRed = c => 'HD'.includes(jkSuit(c));
+const JK_LAYOUT_NAME = {'1v1': '2 players · 1 v 1', '2v2': '4 players · 2 v 2', '2v2v2': '6 players · 3 teams of 2', '3v3': '6 players · 2 teams of 3'};
+function jkCard(c, extra = '') {
+  return `<span class="jcard ${jkRed(c) ? 'red' : ''}" ${extra}><b>${esc(jkRank(c))}</b><i>${JK_SUIT[jkSuit(c)]}</i><b class="flip">${esc(jkRank(c))}</b></span>`;
+}
+function jkTabs(active) {
+  return `<div class="seg gametabs" role="tablist"><a href="/" data-link class="${active === 'chess' ? 'on' : ''}" role="tab">♟ Chess</a><a href="/jackaroo" data-link class="${active === 'jk' ? 'on' : ''}" role="tab">🃏 Jackaroo</a></div>`;
+}
+const jkTeamName = (g, t) => g.teams[t].map(s => g.color_names[s]).join(' & ');
+
+// ---- lobby: start a game, see your games
+function viewJkHome(v) {
+  document.title = 'Jackaroo · Play';
+  let s = {layout: '2v2', mode: 'basic', quick: false, seat: 0, learn: true};
+  try { s = Object.assign(s, JSON.parse(localStorage.getItem('jk.setup') || '{}')); } catch (e) { /* ignore */ }
+  v.innerHTML = `<div class="home">${jkTabs('jk')}
+    <section class="card setup" aria-label="New Jackaroo game"><h2>New Jackaroo game</h2>
+      <div><div class="lbl">Players</div><div class="seg wrap" id="jlay">${Object.entries(JK_LAYOUT_NAME).map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('')}</div></div>
+      <div><div class="lbl">Rules</div><div class="seg" id="jmode"><button data-v="basic">Basic</button><button data-v="complex">Complex</button></div></div>
+      <label class="switch"><input type="checkbox" id="jquick"><span><b>Quick game</b><br><span class="small muted" id="jquickt"></span></span></label>
+      <div><div class="lbl">Your colour and team</div><div class="row" id="jseat"></div></div>
+      <label class="switch"><input type="checkbox" id="jlearn"><span><b>Learn mode</b><br><span class="small muted">In games with bots: explains every card and suggests the best card to play, and why.</span></span></label>
+      <div class="err" id="jerr"></div>
+      <div class="row"><button class="btn pri" id="jbots" style="font-size:17px;padding:12px 22px">🤖 Play now with bots</button><button class="btn" id="jfriends" style="font-size:17px;padding:12px 22px">🔗 Invite friends</button></div>
+      <p class="small muted" style="margin:0">Games with bots are practice and don't count in statistics. With friends, empty seats can still be given to bots before you start.</p>
+    </section>
+    <section class="card" style="display:grid;gap:12px"><h2>Your Jackaroo games</h2><div class="list" id="jlist"><span class="muted small">Loading…</span></div>
+      <details class="small"><summary style="cursor:pointer"><b>How Jackaroo works</b></summary>${jkRulesHtml()}</details></section>
+  </div>`;
+  const draw = () => {
+    try { localStorage.setItem('jk.setup', JSON.stringify(s)); } catch (e) { /* ignore */ }
+    const n = {'1v1': 2, '2v2': 4, '2v2v2': 6, '3v3': 6}[s.layout];
+    if (s.seat >= n) s.seat = 0;
+    document.querySelectorAll('#jlay button').forEach(b => b.classList.toggle('on', b.dataset.v === s.layout));
+    document.querySelectorAll('#jmode button').forEach(b => b.classList.toggle('on', b.dataset.v === s.mode));
+    $('#jquick').checked = s.quick; $('#jlearn').checked = s.learn;
+    $('#jquickt').textContent = `Win when every player in a team has ${s.mode === 'complex' ? 'two marbles' : 'one marble'} in their safe holes (instead of all four).`;
+    const teams = {'1v1': [[0], [1]], '2v2': [[0, 2], [1, 3]], '2v2v2': [[0, 3], [1, 4], [2, 5]], '3v3': [[0, 2, 4], [1, 3, 5]]}[s.layout];
+    const COLS = ['#e5484d', '#3e8ef7', '#30a46c', '#f5c518', '#8e4ec6', '#f76b15'], NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange'];
+    $('#jseat').innerHTML = teams.map((t, ti) => `<div class="jteam"><span class="small muted">Team ${ti + 1}</span><div class="row" style="gap:6px">${t.map(i => `<button class="jseatb ${s.seat === i ? 'on' : ''}" data-i="${i}" style="--c:${COLS[i]}" aria-pressed="${s.seat === i}"><span class="jdot"></span>${NAMES[i]}</button>`).join('')}</div></div>`).join('');
+    document.querySelectorAll('#jseat button').forEach(b => b.onclick = () => { s.seat = +b.dataset.i; draw(); });
+  };
+  document.querySelectorAll('#jlay button').forEach(b => b.onclick = () => { s.layout = b.dataset.v; draw(); });
+  document.querySelectorAll('#jmode button').forEach(b => b.onclick = () => { s.mode = b.dataset.v; draw(); });
+  $('#jquick').onchange = e => { s.quick = e.target.checked; draw(); };
+  $('#jlearn').onchange = e => { s.learn = e.target.checked; draw(); };
+  const make = async bots => {
+    try { const r = await api('/api/jk/games', {method: 'POST', body: {...s, bots}}); go('/j/' + r.id); }
+    catch (e) { $('#jerr').textContent = e.message; }
+  };
+  $('#jbots').onclick = () => make(true); $('#jfriends').onclick = () => make(false);
+  draw();
+  const list = async () => {
+    try {
+      const {games} = await api('/api/jk/my');
+      const open = games.filter(g => g.status === 'active' || g.status === 'waiting');
+      const done = games.filter(g => g.status === 'finished').slice(0, 8);
+      const row = g => `<div class="row" style="gap:6px;flex-wrap:nowrap"><a class="gitem" style="flex:1" href="/j/${g.id}" data-link>
+        <span><b>${esc(JK_LAYOUT_NAME[g.layout])}</b><br><span class="small muted">${g.mode === 'complex' ? 'Complex' : 'Basic'}${g.quick ? ' · quick' : ''}${g.practice ? ' · with bots' : ''}</span></span>
+        <span class="tag">${g.status === 'waiting' ? `waiting · ${g.free} free seat${g.free === 1 ? '' : 's'}` : g.status === 'active' ? 'playing' : g.result === 'win' ? 'won' : g.result === 'loss' ? 'lost' : 'ended'}</span></a>
+        ${g.status === 'active' || g.status === 'waiting' ? `<button class="gclose" data-id="${g.id}" data-practice="${g.practice ? 1 : 0}" data-st="${g.status}" aria-label="Close game" title="Close game">✕</button>` : ''}</div>`;
+      $('#jlist').innerHTML = (open.length ? open.map(row).join('') : '<span class="muted small">No games in progress.</span>')
+        + (done.length ? `<div class="small muted" style="margin-top:8px">Recently finished</div>${done.map(row).join('')}` : '');
+      document.querySelectorAll('#jlist .gclose').forEach(b => b.onclick = async () => {
+        const q = b.dataset.practice === '1' || b.dataset.st === 'waiting' ? 'Close this game? It has no effect on statistics.'
+          : 'Leave this game? Once everyone has played a card, leaving counts as a loss for your team.';
+        if (!confirm(q)) return;
+        try { await api(`/api/jk/games/${b.dataset.id}/close`, {method: 'POST', body: {}}); list(); } catch (e) { toast(e.message, true); }
+      });
+    } catch (e) { $('#jlist').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  };
+  list();
+}
+function jkRulesHtml() {
+  return `<div style="display:grid;gap:6px;margin-top:8px">
+    <p style="margin:0">Race your 4 marbles round the ring and into your 4 safe holes. Cards move you instead of dice. Partners help each other: when your marbles are home, you play for your team.</p>
+    <p style="margin:0"><b>Basic:</b> A = bring out, or move 1 or 11 · K = bring out · Q = 12 · J = swap with another marble · 7 = 7, can be split between two marbles · 4 = 4 backwards · others = their number.</p>
+    <p style="margin:0"><b>Complex</b> changes: K = bring out, or 13 knocking home everything it passes · red Q = 12, black Q = next player throws away a card · red J = 11, black J = swap · 10 = 10 or next player loses a turn · 5 = move any marble 5.</p>
+    <p style="margin:0">Landing on a marble sends it home. A marble on its own base can't be passed or touched. You can't pass your own marbles. Safe holes need an exact count. No playable card? You burn one.</p></div>`;
+}
+
+// ---- a game
+function viewJk(v, gid) {
+  document.title = 'Jackaroo';
+  let ws = null, closed = false, retry = 0, G = null, V = null, me = null, opts = [], explain = {}, selCard = null, selMarble = null, advice = null, lastPlies = -1;
+  v.innerHTML = `<div class="jk">
+    <div class="jk-main"><div class="jk-boardwrap"><svg id="jboard" viewBox="0 0 1000 1000" role="img" aria-label="Jackaroo board"></svg></div>
+      <div id="jhand"></div><div id="jopts"></div></div>
+    <aside class="jk-side"><div id="jinfo"></div><div id="jlearnbox"></div><div id="jlog"></div><div id="chatbox"></div></aside></div>`;
+  const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const comms = makeComms({
+    send, who: 'Another player', savedNote: 'Messages are saved with the game.',
+    canChat: () => G && me != null, readOnly: () => me == null,
+    other: () => { const o = G && G.seats.find(x => x.id && x.id !== ME.id); return o ? {name: o.name} : null; },
+    canCall: () => G && G.seats.filter(x => x.id).length === 2,
+    uploadQuery: () => 'jk=' + encodeURIComponent(gid), floatEl: () => $('.jk-boardwrap') || document.body,
+  });
+  // ---- geometry: ring holes on a circle, your base at the bottom
+  const geo = () => {
+    const N = V.ring, n = V.n, rot = 90 - 360 * ((me || 0) * 19) / N;
+    const ang = i => (rot + 360 * i / N) * Math.PI / 180;
+    const pt = (i, r = 400) => [500 + r * Math.cos(ang(i)), 500 + r * Math.sin(ang(i))];
+    const hr = Math.min(15, Math.PI * 800 / N * 0.34);
+    const safe = (seat, k) => { const a = ang(seat * 19 - 0.5); const r = 400 - (k + 1) * hr * 2.5; return [500 + r * Math.cos(a), 500 + r * Math.sin(a)]; };
+    const grave = (seat, k) => { const a = ang(seat * 19 + 5.5 + (k - 1.5) * 1.4 * (76 / N) * 0 ) ; const off = (k - 1.5) * hr * 2.4; const r = 455;
+      const x = 500 + r * Math.cos(a), y = 500 + r * Math.sin(a); return [x - off * Math.sin(a), y + off * Math.cos(a)]; };
+    return {N, n, pt, hr, safe, grave, ang};
+  };
+  const posXY = (gm, m) => {
+    const p = V.pos[m], seat = Math.floor(m / 4);
+    if (p < 0) return gm.grave(seat, m % 4);
+    if (p >= 1000) return gm.safe(seat, p - 1000);
+    return gm.pt(p);
+  };
+  function drawBoard() {
+    const svg = $('#jboard'); if (!svg || !V) return;
+    const gm = geo(), C = G.colors;
+    // which marbles and holes the selected card can use
+    const live = opts.filter(o => selCard === null || o.card === selCard);
+    const pickable = new Set(), targets = new Map();
+    for (const o of live) {
+      if (selMarble === null) { if (o.m != null) pickable.add(o.m); }
+      else if (o.m === selMarble) { if (o.kind === 'swap') pickable.add(o.o); else if (o.kind === 'split') pickable.add(o.m2); if (o.to != null) targets.set(o.to, o); }
+    }
+    let h = `<defs>${C.map((c, i) => `<radialGradient id="mg${i}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></radialGradient>`).join('')}</defs>`;
+    h += `<circle cx="500" cy="500" r="470" fill="#5b3a22"/><circle cx="500" cy="500" r="430" fill="#7a4f2e"/><circle cx="500" cy="500" r="370" fill="#6a4428"/>`;
+    for (let s = 0; s < gm.n; s++) {             // each player's stretch of the ring
+      const a0 = gm.ang(s * 19 - 0.5), a1 = gm.ang(s * 19 + 18.5), r = 400, big = 0;
+      h += `<path d="M ${500 + r * Math.cos(a0)} ${500 + r * Math.sin(a0)} A ${r} ${r} 0 ${big} 1 ${500 + r * Math.cos(a1)} ${500 + r * Math.sin(a1)}" stroke="${C[s]}" stroke-opacity=".28" stroke-width="${gm.hr * 2.6}" fill="none"/>`;
+      for (let k = 0; k < 4; k++) { const [x, y] = gm.safe(s, k); h += `<circle cx="${x}" cy="${y}" r="${gm.hr}" fill="#3b2414" stroke="${C[s]}" stroke-width="3"/>`; }
+      for (let k = 0; k < 4; k++) { const [x, y] = gm.grave(s, k); h += `<circle cx="${x}" cy="${y}" r="${gm.hr * .9}" fill="#2b190d" stroke="${C[s]}" stroke-opacity=".5" stroke-width="2"/>`; }
+      const [lx, ly] = gm.pt(s * 19 + 9.5, 335);
+      const seatInfo = G.seats[s];
+      h += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="${C[s]}" font-size="${gm.n === 6 ? 22 : 26}" font-weight="800">${esc(seatInfo && (seatInfo.bot ? '🤖 ' + G.color_names[s] : seatInfo.name || G.color_names[s]) || G.color_names[s])}${V.turn === s ? ' ◀' : ''}</text>`;
+    }
+    for (let i = 0; i < gm.N; i++) {
+      const [x, y] = gm.pt(i), base = i % 19 === 0 ? i / 19 : -1, t = targets.get(i);
+      h += `<circle cx="${x}" cy="${y}" r="${gm.hr}" fill="#2b190d" ${base >= 0 ? `stroke="${C[base]}" stroke-width="5"` : 'stroke="#000" stroke-opacity=".35" stroke-width="1.5"'}/>`;
+      if (t) h += `<circle class="jtgt" data-to="${i}" cx="${x}" cy="${y}" r="${gm.hr + 6}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/>`;
+    }
+    for (const [to] of targets) if (to >= 1000) { const [x, y] = gm.safe(Math.floor(selMarble / 4), to - 1000); h += `<circle class="jtgt" data-to="${to}" cx="${x}" cy="${y}" r="${gm.hr + 6}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/>`; }
+    const last = V.last && V.last.move;
+    V.pos.forEach((p, m) => {
+      const [x, y] = posXY(gm, m), s = Math.floor(m / 4);
+      const can = pickable.has(m), on = selMarble === m;
+      const moved = last && (last.m === m || last.m2 === m || last.o === m);
+      h += `<g class="jm${can ? ' can' : ''}${on ? ' on' : ''}" data-m="${m}" style="transform:translate(${x}px,${y}px)" ${can ? `role="button" tabindex="0" aria-label="${G.color_names[s]} marble"` : ''}>
+        ${moved ? `<circle r="${gm.hr + 4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>` : ''}
+        ${can ? `<circle r="${gm.hr + 7}" fill="none" stroke="#fff" stroke-width="3" class="pulse"/>` : ''}
+        <circle r="${gm.hr * .82}" fill="url(#mg${s})" stroke="#000" stroke-opacity=".4"/></g>`;
+    });
+    h += `<text x="500" y="485" text-anchor="middle" fill="#f4eadd" font-size="24" font-weight="700">${V.winner != null ? '🏁 Game over' : V.turn === me ? 'Your turn' : esc(G.color_names[V.turn] || '') + "'s turn"}</text>`;
+    h += `<text x="500" y="520" text-anchor="middle" fill="#c2ae97" font-size="17">${V.deck_left} cards in the deck · deal ${V.deal_no}</text>`;
+    if (V.top) h += `<g transform="translate(470 545)"><rect width="60" height="84" rx="8" fill="#fff"/><text x="30" y="40" text-anchor="middle" font-size="26" font-weight="800" fill="${jkRed(V.top) ? '#c0262d' : '#111'}">${esc(jkRank(V.top))}</text><text x="30" y="68" text-anchor="middle" font-size="24" fill="${jkRed(V.top) ? '#c0262d' : '#111'}">${JK_SUIT[jkSuit(V.top)]}</text></g>`;
+    svg.innerHTML = h;
+    svg.querySelectorAll('.jm.can').forEach(el => { el.onclick = () => pickMarble(+el.dataset.m); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickMarble(+el.dataset.m); } }; });
+    svg.querySelectorAll('.jtgt').forEach(el => el.onclick = () => { const o = targets.get(+el.dataset.to); if (o) playOpt(o); });
+  }
+  function pickMarble(m) {
+    const live = opts.filter(o => selCard === null || o.card === selCard);
+    if (selMarble !== null) {               // second click: a swap partner or the other half of a 7
+      const o = live.filter(x => x.m === selMarble && (x.o === m || x.m2 === m));
+      if (o.length === 1) return playOpt(o[0]);
+      if (o.length) { selMarble = selMarble; drawOpts(o); return; }
+    }
+    const mine = live.filter(o => o.m === m);
+    if (selCard === null && mine.length) selCard = mine[0].card;
+    const forCard = mine.filter(o => o.card === selCard);
+    if (forCard.length === 1 && forCard[0].kind !== 'swap') return playOpt(forCard[0]);
+    selMarble = m; draw();
+  }
+  function optText(o) {
+    const nm = m => (Math.floor(m / 4) === me ? 'your' : G.color_names[Math.floor(m / 4)].toLowerCase()) + ' marble';
+    const where = p => p >= 1000 ? `safe hole ${p - 999}` : '';
+    const kills = (o.kill || []).concat(o.kill2 || []).length ? ' 💥' : '';
+    if (o.kind === 'burn') return 'Burn this card (no move possible)';
+    if (o.kind === 'out') return `Bring a ${G.color_names[Math.floor(o.m / 4)].toLowerCase()} marble out${kills}`;
+    if (o.kind === 'swap') return `Swap ${nm(o.m)} with ${nm(o.o)}`;
+    if (o.kind === 'discard') return `${G.color_names[o.target]} throws away card ${o.pick + 1} (face down)`;
+    if (o.kind === 'skip') return `${G.color_names[o.target]} loses their next turn`;
+    if (o.kind === 'split') return `${nm(o.m)} ${o.steps} + ${nm(o.m2)} ${o.steps2}${kills}`;
+    return `${o.other ? 'Push ' : 'Move '}${nm(o.m)} ${o.steps < 0 ? 'back 4' : o.steps}${o.to >= 1000 ? ' into ' + where(o.to) : ''}${o.king ? ' (knocking home what it passes)' : ''}${kills}`;
+  }
+  function drawOpts(list) {
+    const box = $('#jopts'); if (!box) return;
+    if (!V || V.winner != null || V.turn !== me) { box.innerHTML = ''; return; }
+    const burning = opts.length && opts[0].kind === 'burn';
+    if (selCard === null) {
+      box.innerHTML = `<div class="small muted">${burning ? '🔥 None of your cards can move. Pick a card to burn.' : 'Pick a card, then a glowing marble (or a choice below).'}</div>`;
+      return;
+    }
+    const live = list || opts.filter(o => o.card === selCard && (selMarble === null || o.m === selMarble));
+    const show = live.slice(0, 40);
+    box.innerHTML = `<div class="small muted" style="margin-bottom:6px">${esc(explain[V.hand[selCard]] || '')}</div>
+      <div class="jopts">${show.map((o, i) => `<button class="btn sm" data-i="${opts.indexOf(o)}">${esc(optText(o))}</button>`).join('')}${live.length > 40 ? `<span class="small muted">…tap a marble to see fewer choices</span>` : ''}
+      <button class="btn sm jcancel" id="junsel">Cancel</button></div>`;
+    box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => playOpt(opts[+b.dataset.i]));
+    $('#junsel').onclick = () => { selCard = null; selMarble = null; draw(); };
+  }
+  function playOpt(o) {
+    const i = opts.indexOf(o); if (i < 0) return;
+    send({t: 'play', plies: V.plies, i});
+    selCard = null; selMarble = null; advice = null; opts = []; draw();
+  }
+  function drawHand() {
+    const box = $('#jhand'); if (!box) return;
+    if (me == null || !V) { box.innerHTML = ''; return; }
+    const playable = new Set(opts.map(o => o.card));
+    box.innerHTML = `<div class="jhand">${V.hand.map((c, i) => `<button class="jcardb${selCard === i ? ' on' : ''}${V.turn === me && !playable.has(i) ? ' dim' : ''}" data-i="${i}" title="${esc(explain[c] || '')}" aria-label="${esc(explain[c] || c)}">${jkCard(c)}</button>`).join('') || '<span class="small muted">No cards: waiting for the next deal.</span>'}</div>`;
+    box.querySelectorAll('.jcardb').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (V.turn !== me) { toast(explain[V.hand[i]] || ''); return; }
+      selCard = selCard === i ? null : i; selMarble = null;
+      const own = opts.filter(o => o.card === i);
+      if (own.length === 1 && (own[0].kind === 'burn' || own[0].kind === 'skip')) { /* still ask: show the single choice */ }
+      draw();
+    });
+  }
+  function drawInfo() {
+    const box = $('#jinfo'); if (!box || !G) return;
+    const mine = me != null, creator = G.creator_id === ME.id;
+    const teamOf = s => G.teams.findIndex(t => t.includes(s));
+    let h = `<section class="card" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><b>🃏 ${esc(JK_LAYOUT_NAME[G.layout])}</b><span class="tag">${G.mode === 'complex' ? 'Complex' : 'Basic'}${G.quick ? ' · quick' : ''}${G.practice ? ' · practice' : ''}</span></div>`;
+    h += G.teams.map((t, ti) => `<div class="jteamrow"><span class="small muted">Team ${ti + 1}</span>${t.map(s => {
+      const p = G.seats[s], cnt = V ? V.hand_sizes[s] : 0, safe = V ? V.pos.slice(s * 4, s * 4 + 4).filter(x => x >= 1000).length : 0;
+      const who = p.empty ? (G.status === 'waiting' ? `<button class="btn sm" data-sit="${s}">${mine ? 'Move here' : 'Sit here'}</button>${creator ? `<button class="btn sm" data-bot="${s}">🤖 Add bot</button>` : ''}` : '<i class="muted">empty</i>')
+        : p.bot ? `🤖 Bot${creator && G.status === 'waiting' ? ` <button class="btn sm" data-unbot="${s}">Remove</button>` : ''}` : `<a href="/u/${encodeURIComponent(p.username || '')}" data-link>${esc(p.name || '')}</a>${p.id === ME.id ? ' <span class="tag">you</span>' : ''}${p.online ? '<span class="dot-on" title="online"></span>' : ''}${p.away ? ` <span class="away" data-until="${p.away}"></span>` : ''}`;
+      return `<div class="jseatrow${V && V.turn === s ? ' turn' : ''}" style="--c:${G.colors[s]}"><span class="jdot"></span><b>${G.color_names[s]}</b><span style="flex:1;min-width:0">${who}</span>${V ? `<span class="small muted" title="cards in hand · marbles safe">🂠${cnt} · 🏠${safe}/4</span>` : ''}</div>`;
+    }).join('')}</div>`).join('');
+    if (G.status === 'waiting') {
+      const full = G.seats.every(x => !x.empty);
+      h += `<div class="banner" style="margin:0"><b>Invite friends with this link</b><div class="invite"><input readonly value="${esc(location.origin + '/j/' + G.id)}" aria-label="Invite link"><button class="btn sm" id="jcopy">Copy</button></div>
+        <span class="small muted">They open it, log in, and pick a seat. ${creator ? 'Fill any empty seats with bots, then start.' : 'The person who made the game starts it.'}</span></div>
+        ${creator ? `<div class="row"><button class="btn pri" id="jstart" ${full ? '' : 'disabled'}>▶ Start the game</button><button class="btn" id="jfill">🤖 Bots in all empty seats</button><button class="btn" id="jcancel">Cancel game</button></div>` : mine ? '<button class="btn" id="jleave">Leave this seat</button>' : ''}`;
+    } else if (G.status === 'active') {
+      if (V && V.turn != null && G.turn_until && G.seats[V.turn] && !G.seats[V.turn].bot) h += `<div class="small muted" id="jtimer" data-until="${G.turn_until}"></div>`;
+      if (mine) h += `<div><button class="btn sm" id="jclose">${G.practice ? '✕ Close game' : '✕ Leave game'}</button></div>`;
+    } else {
+      const myTeam = mine ? teamOf(me) : -1, w = G.winner;
+      const won = w == null ? null : w < 0 ? myTeam !== -1 - w : myTeam === w;
+      h += `<div class="banner over" style="margin:0"><b>${w == null ? (G.reason === 'cancelled' ? 'Game cancelled' : G.reason === 'closed' ? 'Game closed' : 'Game aborted') : w < 0 ? `Team ${jkTeamName(G, -1 - w)} left the game` : `🏆 Team ${jkTeamName(G, w)} wins!`}</b>
+        ${mine && won != null ? `<span>${won ? 'Well played: your team won.' : 'Your team lost this one.'}${G.practice ? ' (practice game: not counted)' : ''}</span>` : ''}
+        <div class="row"><a class="btn pri" href="/jackaroo" data-link style="text-decoration:none">New game</a></div></div>`;
+    }
+    h += '</section>';
+    box.innerHTML = h;
+    box.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => api(`/api/jk/games/${gid}/seat`, {method: 'POST', body: {seat: +b.dataset.sit}}).catch(e => toast(e.message, true)));
+    box.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => api(`/api/jk/games/${gid}/bot`, {method: 'POST', body: {seat: +b.dataset.bot, on: true}}).catch(e => toast(e.message, true)));
+    box.querySelectorAll('[data-unbot]').forEach(b => b.onclick = () => api(`/api/jk/games/${gid}/bot`, {method: 'POST', body: {seat: +b.dataset.unbot, on: false}}).catch(e => toast(e.message, true)));
+    const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
+    on('jcopy', () => { navigator.clipboard.writeText(location.origin + '/j/' + G.id).then(() => toast('Link copied')).catch(() => toast('Copy the link from the box')); });
+    on('jstart', () => api(`/api/jk/games/${gid}/start`, {method: 'POST', body: {}}).catch(e => toast(e.message, true)));
+    on('jfill', async () => { for (const p of G.seats) if (p.empty) await api(`/api/jk/games/${gid}/bot`, {method: 'POST', body: {seat: p.seat, on: true}}).catch(() => {}); });
+    on('jcancel', () => { if (confirm('Cancel this game?')) api(`/api/jk/games/${gid}/close`, {method: 'POST', body: {}}).catch(e => toast(e.message, true)); });
+    on('jleave', () => api(`/api/jk/games/${gid}/close`, {method: 'POST', body: {}}).then(() => go('/jackaroo')).catch(e => toast(e.message, true)));
+    on('jclose', () => {
+      const q = G.practice ? 'Close this practice game? It moves to your history and is not counted.' : 'Leave this game? Once everyone has played a card, leaving counts as a loss for your team.';
+      if (confirm(q)) api(`/api/jk/games/${gid}/close`, {method: 'POST', body: {}}).catch(e => toast(e.message, true));
+    });
+  }
+  function drawLearn() {
+    const box = $('#jlearnbox'); if (!box) return;
+    if (!G || G.status !== 'active' || me == null || !(G.learn && G.practice)) { box.innerHTML = ''; return; }
+    const myTurn = V.turn === me;
+    box.innerHTML = `<section class="card" style="display:grid;gap:8px"><b>🎓 Learn mode</b>
+      <div class="small muted">Tap any card in your hand to read what it does. ${myTurn ? 'Ask for the best play when you are unsure.' : 'Wait for your turn to ask for the best play.'}</div>
+      ${myTurn ? `<div><button class="btn sm pri" id="jask">💡 Best card to play</button></div>` : ''}
+      ${advice && advice.plies === V.plies ? `<ol class="jadv">${advice.items.map((a, k) => `<li><span>${esc(a.why)}</span> <button class="btn sm" data-adv="${k}">${k === 0 ? 'Play this' : 'Play'}</button></li>`).join('')}</ol>` : ''}</section>`;
+    const ask = $('#jask'); if (ask) ask.onclick = () => send({t: 'advice'});
+    box.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => { const a = advice.items[+b.dataset.adv]; const o = opts[a.index]; if (o) playOpt(o); });
+    box.querySelectorAll('[data-adv]').forEach(b => b.onmouseenter = () => { const a = advice.items[+b.dataset.adv]; const o = opts[a.index]; if (o) { selCard = o.card; selMarble = o.m != null ? o.m : null; drawBoard(); drawHand(); } });
+  }
+  function drawLog() {
+    const box = $('#jlog'); if (!box || !V) { if (box) box.innerHTML = ''; return; }
+    box.innerHTML = V.log.length ? `<section class="card jlogc"><b>What happened</b><ul>${V.log.slice(-8).reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>` : '';
+  }
+  function draw() { drawBoard(); drawHand(); drawOpts(); drawInfo(); drawLearn(); drawLog(); comms.refresh(); }
+  const tick = setInterval(() => {
+    const t = $('#jtimer'); if (t) { const s = Math.max(0, Math.round((+t.dataset.until - Date.now()) / 1000)); t.textContent = `⏱ ${s} s left for this turn (then the best move is played automatically)`; }
+    document.querySelectorAll('#jinfo .away[data-until]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.until - Date.now()) / 1000)); el.textContent = `⚠ disconnected · ${s}s`; });
+  }, 500);
+  function connect() {
+    if (closed) return;
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/jk/' + encodeURIComponent(gid));
+    const ping = setInterval(() => send({t: 'ping'}), 25000);
+    ws.onopen = () => { retry = 0; };
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.t === 'state') {
+        G = m.game; V = m.view || null; me = m.me; opts = m.options || []; explain = m.explain || explain;
+        if (V && V.plies !== lastPlies) { selCard = null; selMarble = null; if (lastPlies >= 0 && V.turn === me && G.status === 'active') toast('Your turn'); lastPlies = V.plies; }
+        document.title = (V && V.turn === me && G.status === 'active' ? '▶ ' : '') + 'Jackaroo';
+        draw();
+      } else if (m.t === 'advice') { advice = m; drawLearn(); if (m.items[0]) { const o = opts[m.items[0].index]; if (o) { selCard = o.card; selMarble = o.m != null ? o.m : null; drawBoard(); drawHand(); drawOpts(); } } }
+      else if (m.t === 'chat_history') comms.setHistory(m.msgs);
+      else if (m.t === 'chat') comms.onChat(m.msg);
+      else if (m.t === 'rtc') comms.onRtc(m.data);
+      else if (m.t === 'say') toast(m.msg, true);
+      else if (m.t === 'error') { closed = true; v.innerHTML = `<h1>${esc(m.msg)}</h1><p><a href="/jackaroo" data-link>Back to Jackaroo</a></p>`; }
+    };
+    ws.onclose = () => { clearInterval(ping); if (!closed) setTimeout(connect, Math.min(15000, 800 * 2 ** retry++)); };
+  }
+  connect();
+  cleanup = () => { closed = true; clearInterval(tick); comms.cleanup(); if (ws) ws.close(); };
 }
 
 function viewGame(v, gid) {
@@ -2108,6 +2452,15 @@ async function viewProfile(v, name) {
   try { data = await api('/api/users/' + encodeURIComponent(name)); } catch (e) { v.innerHTML = `<h1>${esc(e.message)}</h1>`; return; }
   const {user: u, stats: s} = data, A = s.all, me = u.id === ME.id;
   setTimeout(() => drawSocial(u.username, me), 0);
+  api('/api/jk/stats/' + encodeURIComponent(u.username)).then(j => {   // Jackaroo results (games with people only)
+    const box = $('#jkstats'); if (!box) return;
+    const rate = j.games ? Math.round(100 * j.win / j.games) : 0;
+    box.innerHTML = `<section class="card" style="display:grid;gap:12px"><h2>🃏 Jackaroo</h2>
+      <div class="stats"><div class="stat"><b>${j.games}</b><span>games with people</span></div><div class="stat"><b class="res win">${j.win}</b><span>won</span></div>
+      <div class="stat"><b class="res loss">${j.loss}</b><span>lost</span></div><div class="stat"><b>${rate}%</b><span>win rate</span></div><div class="stat"><b>${j.practice}</b><span>practice games with bots (not counted)</span></div></div>
+      ${Object.keys(j.by_layout).length ? `<table><thead><tr><th>Table</th><th>Games</th><th>Won</th><th>Lost</th></tr></thead><tbody>${Object.entries(j.by_layout).map(([k, x]) => `<tr><td>${esc(JK_LAYOUT_NAME[k] || k)}</td><td>${x.games}</td><td class="res win">${x.win}</td><td class="res loss">${x.loss}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${me ? '<div><a class="btn" href="/jackaroo" data-link style="text-decoration:none">Play Jackaroo</a></div>' : ''}</section>`;
+  }).catch(() => {});
   const rate = A.games ? Math.round(100 * (A.win + A.draw / 2) / A.games) : 0;
   const reasons = Object.entries(s.reasons).sort((a, b) => b[1] - a[1]).slice(0, 8);
   v.innerHTML = `<div style="display:grid;gap:20px">
@@ -2136,6 +2489,7 @@ async function viewProfile(v, name) {
       <section class="card" style="display:grid;gap:10px"><h2>How games ended</h2>
         ${reasons.length ? `<table><tbody>${reasons.map(([k, n]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted">Nothing yet.</p>'}</section>
     </div>
+    <div id="jkstats"></div>
     <section class="card" style="display:grid;gap:10px"><h2>Game history</h2>
       <div class="tablewrap"><table><thead><tr><th>Date</th><th>Opponent</th><th>Played</th><th>Result</th><th>How</th><th>Time</th><th>Moves</th><th>Rating</th></tr></thead><tbody id="hist"></tbody></table></div>
       <div><button class="btn sm" id="more" hidden>Show more</button></div></section></div>`;

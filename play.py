@@ -1262,7 +1262,7 @@ def sniff(data: bytes):
 
 
 @router.post("/api/media")
-async def upload_media(request: Request, kind: str, game: str | None = None, dm: str | None = None):
+async def upload_media(request: Request, kind: str, game: str | None = None, dm: str | None = None, jk: str | None = None):
     u = await need_user(request)
     if kind not in LIMITS:
         raise HTTPException(400, "kind must be avatar, image or voice")
@@ -1275,7 +1275,12 @@ async def upload_media(request: Request, kind: str, game: str | None = None, dm:
     if not mime or (kind in ("avatar", "image") and not mime.startswith("image/")) or (kind == "voice" and not mime.startswith("audio/")):
         raise HTTPException(415, "Unsupported file type")
     room = game
-    if kind != "avatar" and dm:
+    if kind != "avatar" and jk:
+        g = await run_in_threadpool(db.one, "SELECT seats FROM jk_games WHERE id = ?", (jk,))
+        if not g or u["id"] not in json.loads(g["seats"]):
+            raise HTTPException(403, "You can only send files in your own games")
+        room = "jk:" + jk
+    elif kind != "avatar" and dm:
         import social                     # direct chat: the file belongs to the chat between the two people
         room = await social.room_with(u, dm)
     elif kind != "avatar":
@@ -1297,7 +1302,11 @@ async def get_media(mid: str, request: Request):
     m = await run_in_threadpool(db.one, "SELECT * FROM media WHERE id = ?", (mid,))
     if not m:
         raise HTTPException(404, "Not found")
-    if m["kind"] != "avatar" and (m["game_id"] or "").startswith("dm:"):
+    if m["kind"] != "avatar" and (m["game_id"] or "").startswith("jk:"):
+        g = await run_in_threadpool(db.one, "SELECT seats FROM jk_games WHERE id = ?", (m["game_id"][3:],))
+        if u["role"] != "admin" and (not g or u["id"] not in json.loads(g["seats"])):
+            raise HTTPException(403, "Not your game")
+    elif m["kind"] != "avatar" and (m["game_id"] or "").startswith("dm:"):
         if u["id"] not in m["game_id"].split(":")[1:]:      # direct chats are private, even from admins
             raise HTTPException(403, "Not your chat")
     elif m["kind"] != "avatar" and u["role"] != "admin":

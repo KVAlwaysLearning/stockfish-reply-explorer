@@ -36,6 +36,7 @@ from starlette.concurrency import run_in_threadpool
 import db
 import play
 import social
+import jack
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOCKFISH = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or "/usr/games/stockfish"
@@ -80,6 +81,7 @@ if MEM_MB:   # leave room for the network (~120 MB) and Python (~150 MB)
 app = FastAPI()
 app.include_router(play.router)
 app.include_router(social.router)
+app.include_router(jack.router)
 engine: chess.engine.UciProtocol | None = None
 engine_name = "Stockfish"
 engine_error = ""
@@ -112,6 +114,7 @@ async def start_engine():
           flush=True)
     if not db_error:
         play.IDLE_TASK = asyncio.create_task(play.idle_loop())   # closes games nobody has touched for days
+        jack.IDLE_TASK = asyncio.create_task(jack.idle_loop())
 
 
 @app.on_event("shutdown")
@@ -233,6 +236,7 @@ async def lab(request: Request):
 @app.get("/me")
 @app.get("/admin")
 @app.get("/history")
+@app.get("/jackaroo")
 @app.get("/people")
 @app.get("/messages")
 async def player_site():
@@ -242,6 +246,7 @@ async def player_site():
 @app.get("/g/{gid}")
 @app.get("/u/{name}")
 @app.get("/dm/{name}")
+@app.get("/j/{gid}")
 async def player_site_item(gid: str = "", name: str = ""):
     return page()
 
