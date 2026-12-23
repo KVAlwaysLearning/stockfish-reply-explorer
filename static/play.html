@@ -152,8 +152,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:#33241a}
 .fxhalf.scorched.bottom{background:linear-gradient(0deg,#1a0d0599,#3a1a0a55 55%,transparent)}
 .fxhalf.scorched.top{background:linear-gradient(180deg,#1a0d0599,#3a1a0a55 55%,transparent)}
 @keyframes heat{from{opacity:.65}to{opacity:1}}
+#board.fire-bottom{animation:fireb 1s ease-in-out infinite alternate}
+#board.fire-top{animation:firet 1s ease-in-out infinite alternate}
+@keyframes fireb{from{box-shadow:0 0 0 6px #3a2818,0 10px 22px -4px #ff5a1a99,0 18px 40px #0008}to{box-shadow:0 0 0 6px #6a2a10,0 14px 34px -2px #ff7a1acc,0 18px 40px #0008}}
+@keyframes firet{from{box-shadow:0 0 0 6px #3a2818,0 -10px 22px -4px #ff5a1a99,0 18px 40px #0008}to{box-shadow:0 0 0 6px #6a2a10,0 -14px 34px -2px #ff7a1acc,0 18px 40px #0008}}
 #board.flash{animation:bflash .7s ease}
 @keyframes bflash{0%,100%{box-shadow:0 0 0 6px #3a2818,0 18px 40px #0008}35%{box-shadow:0 0 0 6px #ff3a1a,0 0 34px #ff3a1acc,0 18px 40px #0008}}
+.sq.nogo::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:#ff1e1e4d;box-shadow:inset 0 0 0 max(2px,calc(var(--u)*.45)) #ff3030,inset 0 0 calc(var(--u)*2.4) calc(var(--u)*.5) #ff3030aa;animation:nogo 1.2s ease-in-out infinite alternate}
+.sq.cline::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(135deg,#ff2a2a55 0 calc(var(--u)*1.1),transparent calc(var(--u)*1.1) calc(var(--u)*2.2));box-shadow:inset 0 0 0 max(1px,calc(var(--u)*.25)) #ff505099}
+@keyframes nogo{to{background:#ff1e1e66;box-shadow:inset 0 0 0 max(2px,calc(var(--u)*.45)) #ff5050,inset 0 0 calc(var(--u)*3.2) calc(var(--u)*.8) #ff3030cc}}
 .sq.burn img{animation:kburn .45s ease-in-out infinite alternate;z-index:3}
 @keyframes kburn{from{filter:sepia(.5) saturate(2.2) hue-rotate(-18deg) brightness(.95) drop-shadow(0 0 4px #ff6a00)}to{filter:sepia(.75) saturate(2.8) hue-rotate(-25deg) brightness(.8) drop-shadow(0 0 10px #ff3a00);transform:translateY(-2%) scale(1.04)}}
 .sq.char img{filter:brightness(.28) sepia(.9) contrast(1.4) drop-shadow(0 0 8px #ff4a00);animation:kchar .25s steps(2) infinite}
@@ -602,6 +609,7 @@ body.jkplay main{width:100%;padding:6px 8px 40px}
 <main id="view"></main>
 
 <script src="/static/pieces.js"></script>
+<script src="/static/chessfx.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
 <script>
 'use strict';
@@ -1853,8 +1861,10 @@ function viewJk(v, gid) {
     const auto = G && me != null && G.auto ? G.auto[me] : null, live = G && G.status === 'active' && me != null;
     box.innerHTML = `<button class="jico${JKS.on ? ' on' : ''}" id="jsnd" aria-pressed="${JKS.on}" title="Game sounds: ${JKS.on ? 'on' : 'off'}" aria-label="Game sounds">${JKS.on ? '🔊' : '🔇'}</button>
       <button class="jico${JKC.notif ? ' on' : ''}" id="jnot" aria-pressed="${JKC.notif}" title="Notification sounds (calls and messages): ${JKC.notif ? 'on' : 'off'}" aria-label="Notification sounds">${JKC.notif ? '🔔' : '🔕'}</button>
+      <button class="jico${MUSIC.on ? ' on' : ''}" id="jmus" aria-haspopup="dialog" title="Background sounds: ${MUSIC.on ? esc(AMB_THEMES[MUSIC.jk].name) : 'off'}" aria-label="Background sounds">🎵</button>
       ${live ? `<button class="jico${auto ? ' on' : ''}" id="jauto" aria-pressed="${!!auto}" title="Auto play: ${auto ? 'on' : 'off'} (the computer plays your turns while you watch)" aria-label="Auto play">🤖</button>` : ''}`;
     $('#jsnd').onclick = () => { JKS.on = !JKS.on; jkLsSet('jk.sound', JKS.on ? '1' : '0'); if (JKS.on) jkSnd.step(); drawTop(); };
+    $('#jmus').onclick = e => musicPop(e.currentTarget, 'jk', drawTop);
     $('#jnot').onclick = () => { JKC.notif = !JKC.notif; jkLsSet('jk.notif', JKC.notif ? '1' : '0'); if (JKC.notif) jkSnd.msg(); drawTop(); };
     const a = $('#jauto'); if (a) a.onclick = () => send({t: 'auto', on: !auto});
     const d = $('#jdeckbar');
@@ -2442,209 +2452,10 @@ function viewJk(v, gid) {
   connect();
   const onResize = () => { if (G) { fit(); drawBoard(); drawOverlay(); } };
   window.addEventListener('resize', onResize);
-  cleanup = () => { closed = true; playTok++; clearInterval(tick); window.removeEventListener('resize', onResize); document.body.classList.remove('jkplay'); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
+  ambient('jk');
+  cleanup = () => { closed = true; playTok++; ambient(null); const mp = document.querySelector('.mpop'); if (mp) mp.remove(); clearInterval(tick); window.removeEventListener('resize', onResize); document.body.classList.remove('jkplay'); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
 }
 
-// ---- chess effects: switches, sounds, full-screen rain, board fire and dust
-const FX = (() => { const d = {bar: true, anim: true, sound: true}; try { return Object.assign(d, JSON.parse(localStorage.getItem('chess.fx'))); } catch (e) { return d; } })();
-function saveFx() { try { localStorage.setItem('chess.fx', JSON.stringify(FX)); } catch (e) { /* ignore */ } }
-const SFX = {ac: null, buf: {}, loading: null, master: null};
-const SFX_NAMES = ['slide', 'land', 'step', 'capture', 'dust', 'castle', 'grow', 'sparkle', 'check', 'thunder', 'draw', 'confetti', 'applause', 'lose', 'start', 'lowtime'];
-function sfxCtx() {
-  if (!SFX.ac) {
-    try { SFX.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-    SFX.master = SFX.ac.createGain(); SFX.master.gain.value = 0.8; SFX.master.connect(SFX.ac.destination);
-  }
-  if (SFX.ac.state === 'suspended') SFX.ac.resume().catch(() => {});
-  return SFX.ac;
-}
-function sfxLoad() {
-  if (SFX.loading) return SFX.loading;
-  const a = sfxCtx(); if (!a) return Promise.resolve();
-  SFX.loading = Promise.all(SFX_NAMES.map(n => fetch('/static/sfx/' + n + '.mp3').then(r => r.arrayBuffer())
-    .then(b => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then(d => { SFX.buf[n] = d; }).catch(() => {})));
-  return SFX.loading;
-}
-document.addEventListener('pointerdown', () => { if (FX.sound) sfxLoad(); }, {passive: true});
-function sfx(name, delay = 0, vol = 1) {
-  if (!FX.sound) return;
-  const a = sfxCtx(); if (!a) return;
-  if (SYNTH[name]) return SYNTH[name](a.currentTime + delay, vol);
-  const b = SFX.buf[name]; if (!b) { sfxLoad(); return; }
-  const s = a.createBufferSource(), g = a.createGain();
-  s.buffer = b; g.gain.value = vol; s.connect(g).connect(SFX.master); s.start(a.currentTime + delay);
-}
-function sNoise(t0, dur, vol, type, f, q, f2) {
-  const a = SFX.ac, n = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const s = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain();
-  s.buffer = n; b.type = type; b.frequency.setValueAtTime(f, t0); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t0 + dur); b.Q.value = q || 1;
-  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  s.connect(b).connect(g).connect(SFX.master); s.start(t0); s.stop(t0 + dur);
-}
-function sTone(t0, f, dur, vol, type, f2) {
-  const a = SFX.ac, o = a.createOscillator(), g = a.createGain();
-  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
-  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g).connect(SFX.master); o.start(t0); o.stop(t0 + dur + .02);
-}
-function sCrackles(t0, dur, rate, vol) { let t = t0; while (t < t0 + dur) { sNoise(t, .02 + Math.random() * .05, vol * (.4 + Math.random()), 'bandpass', 1500 + Math.random() * 4000, 4); t += Math.random() * rate; } }
-const SYNTH = {   // sounds made in the browser
-  hop: (t, v) => { sTone(t, 300, .18, .25 * v, 'sine', 700); sTone(t + .22, 160, .12, .5 * v, 'triangle', 90); sNoise(t + .22, .05, .3 * v, 'bandpass', 1800, 2); },
-  ignite: (t, v) => { sNoise(t, .7, .4 * v, 'bandpass', 300, .8, 2600); sTone(t, 90, .7, .3 * v, 'sine', 50); sNoise(t + .6, 2.6, .14 * v, 'lowpass', 450, .7); sCrackles(t + .6, 2.6, .08, .35 * v); },
-  roar: (t, v) => { sNoise(t, 4.5, .35 * v, 'lowpass', 380, .8); sNoise(t, 4.5, .12 * v, 'bandpass', 900, .6); sCrackles(t, 4.5, .05, .4 * v); },
-};
-
-// full-screen rain: lots of confetti for a win, grey falling chess pieces and ash for a loss
-function rainScreen(kind) {
-  if (!FX.anim) return;
-  const old = document.querySelector('canvas.rain'); if (old) old.remove();
-  const cv = document.createElement('canvas'); cv.className = 'rain ' + kind; cv.setAttribute('aria-hidden', 'true');
-  document.body.append(cv);
-  const dpr = Math.min(2, devicePixelRatio || 1), ctx = cv.getContext('2d');
-  let W = 0, H = 0;
-  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size(); addEventListener('resize', size);
-  const P = [], start = performance.now(), DUR = kind === 'win' ? 7500 : 7000;
-  const COLS = ['#ff3b5c', '#ffb703', '#3fd57a', '#4fb3ff', '#b06bff', '#ff7a2f', '#fff3a0', '#ff6ec7', '#2ee6d6'];
-  const GLY = ['♟', '♞', '♝', '♜', '♛', '♚'];
-  const add = (x, y, vx, vy) => P.push(kind === 'win'
-    ? {x, y, vx, vy, r: Math.random() * 6.3, vr: (Math.random() - .5) * .3, w: 6 + Math.random() * 7, h: 9 + Math.random() * 10, c: COLS[Math.random() * COLS.length | 0], f: Math.random() * 6, vf: .08 + Math.random() * .15, round: Math.random() < .25}
-    : Math.random() < .55 ? {x, y, vx, vy, r: Math.random() * 6.3, vr: (Math.random() - .5) * .06, g: GLY[Math.random() * GLY.length | 0], s: 18 + Math.random() * 30, c: Math.random() < .5 ? '#8d8d94' : '#55555d'}
-      : {x, y, vx, vy, r: 0, vr: 0, ash: 1.5 + Math.random() * 3, c: Math.random() < .2 ? '#ff8a3d' : '#9a9aa2'});
-  if (kind === 'win') {
-    for (const side of [0, 1]) for (let i = 0; i < 160; i++) {
-      const a = 0.7 + Math.random() * 0.6, sp = 12 + Math.random() * 14;
-      add(side ? W + 10 : -10, H * .9, (side ? -1 : 1) * Math.cos(a) * sp, -Math.sin(a) * sp);
-    }
-    for (let i = 0; i < 160; i++) add(Math.random() * W, -20 - Math.random() * H * .6, (Math.random() - .5) * 2, 2 + Math.random() * 3);
-  }
-  let last = start, spawn = 0;
-  const step = now => {
-    const dt = Math.min(2.5, (now - last) / 16.7), age = now - start; last = now;
-    if (age < DUR - 2200) {           // keep it coming
-      spawn += dt * (kind === 'win' ? 9 : 4.5);
-      while (spawn >= 1) { spawn--; add(Math.random() * W, -30, (Math.random() - .5) * (kind === 'win' ? 3 : 1), kind === 'win' ? 2 + Math.random() * 3 : 1.4 + Math.random() * 2.2); }
-      if (kind === 'win' && Math.random() < .03 * dt) { const x = W * (.15 + Math.random() * .7), y = H * (.2 + Math.random() * .4); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.3, sp = 3 + Math.random() * 9; add(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 3); } }
-    }
-    ctx.clearRect(0, 0, W, H);
-    if (kind === 'lose') { ctx.fillStyle = `rgba(18,18,26,${Math.min(.38, age / 2500) * (age > DUR - 1500 ? Math.max(0, (DUR - age) / 1500) : 1)})`; ctx.fillRect(0, 0, W, H); }
-    const fade = age > DUR - 1500 ? Math.max(0, (DUR - age) / 1500) : 1;
-    ctx.globalAlpha = fade;
-    for (let i = P.length - 1; i >= 0; i--) {
-      const p = P[i];
-      if (kind === 'win') { p.vy += .32 * dt; p.vx *= Math.pow(.985, dt); p.vy = Math.min(p.vy, 4.5 + p.w * .1); p.x += (p.vx + Math.sin(p.f) * .8) * dt; }
-      else { p.vy = Math.min(p.vy + .05 * dt, p.ash ? 2.2 : 3.6); p.x += (p.vx + Math.sin((now / 700) + p.r) * .4) * dt; }
-      p.y += p.vy * dt; p.r += p.vr * dt; p.f = (p.f || 0) + (p.vf || 0) * dt;
-      if (p.y > H + 60) { P.splice(i, 1); continue; }
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-      if (kind === 'win') { ctx.scale(1, Math.cos(p.f)); ctx.fillStyle = p.c; if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, 6.3); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
-      else if (p.g) { ctx.font = `${p.s}px "Segoe UI Symbol","Noto Sans Symbols 2",serif`; ctx.fillStyle = p.c; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = '#0008'; ctx.shadowBlur = 6; ctx.fillText(p.g, 0, 0); }
-      else { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(0, 0, p.ash, 0, 6.3); ctx.fill(); }
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
-    if (age < DUR && cv.isConnected) requestAnimationFrame(step);
-    else { cv.remove(); removeEventListener('resize', size); }
-  };
-  requestAnimationFrame(step);
-}
-
-// particles over the board: flames (glowing), dust and ash (solid), sparkles. Units: 1 = one square.
-function makeBoardFx(stage, boardEl) {
-  const M = 1;                         // room around the board for flames on the frame
-  const cv = document.createElement('canvas'); cv.className = 'fxc'; cv.setAttribute('aria-hidden', 'true');
-  stage.append(cv);
-  const ctx = cv.getContext('2d');
-  const P = [], E = new Map();         // particles, emitters by name
-  let raf = 0, S = 60, last = 0;
-  function size() {
-    const w = boardEl.clientWidth; if (!w) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    S = w / 8;
-    const px = Math.round((8 + 2 * M) * S);
-    cv.style.width = cv.style.height = px + 'px'; cv.style.left = cv.style.top = -M * S + 'px';
-    if (cv.width !== Math.round(px * dpr)) { cv.width = cv.height = Math.round(px * dpr); }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  const flame = (x, y, k = 1, rise = 1) => P.push({t: 'f', x, y, vx: (Math.random() - .5) * .01, vy: -(.03 + Math.random() * .04) * rise, life: 0, max: 30 + Math.random() * 34, s: (.32 + Math.random() * .34) * k, w: Math.random() * 6});
-  // flame sprites: a tall soft teardrop in four heat colours, drawn once and stamped with 'lighter' blending
-  const SPR = [[255, 248, 210], [255, 196, 70], [255, 110, 20], [200, 40, 10]].map(([r, g, b]) => {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
-    const gr = x.createRadialGradient(32, 88, 2, 32, 80, 40);
-    gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.45, `rgba(${r},${g},${b},.55)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
-    x.fillStyle = gr; x.beginPath(); x.moveTo(32, 2); x.bezierCurveTo(52, 50, 64, 80, 58, 100); x.bezierCurveTo(52, 124, 12, 124, 6, 100); x.bezierCurveTo(0, 80, 12, 50, 32, 2); x.fill();
-    return c;
-  });
-  function bit(t, x, y, vx, vy, c, s, max) { P.push({t, x, y, vx, vy, c, s, life: 0, max}); }
-  function emit(dt) {
-    for (const [, e] of E) {
-      const n = e.rate * dt * (e.fade ? Math.max(0, 1 - (performance.now() - e.fade) / 1500) : 1);
-      let k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
-      while (k-- > 0) {
-        if (e.kind === 'half') { const base = e.top ? 4 : 8; flame(Math.random() * 8, base + .1 - Math.pow(Math.random(), 2.2) * 3.4, e.k, 1 + Math.random() * .6); }
-        else if (e.kind === 'king') flame(e.x + (Math.random() - .5) * .75, e.y + .45 - Math.random() * .35, e.k, .8);
-        else if (e.kind === 'edge') { const side = Math.random() * 4 | 0, u = Math.random() * 8.4 - .2; const [x, y] = side === 0 ? [u, -.05] : side === 1 ? [u, 8.05] : side === 2 ? [-.05, u] : [8.05, u]; flame(x, y, e.k); }
-        else if (e.kind === 'ember') { bit('e', e.x0 + Math.random() * e.w, e.y0 + Math.random() * e.h, (Math.random() - .5) * .005, -.004 - Math.random() * .006, null, .03 + Math.random() * .03, 60 + Math.random() * 60); }
-      }
-    }
-  }
-  function frame(now) {
-    raf = 0;
-    const dt = last ? Math.min(3, (now - last) / 16.7) : 1; last = now;
-    emit(dt);
-    for (const [k, e] of E) if (e.fade && now - e.fade > 1500) E.delete(k);
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    const X = x => (x + M) * S;
-    // solid bits first (dust, ash), then glowing ones on top
-    for (const pass of [0, 1]) {
-      ctx.globalCompositeOperation = pass ? 'lighter' : 'source-over';
-      for (let i = P.length - 1; i >= 0; i--) {
-        const p = P[i], glow = p.t === 'f' || p.t === 'e' || p.t === 's';
-        if (glow !== !!pass) continue;
-        p.life += dt;
-        if (p.life >= p.max) { P.splice(i, 1); continue; }
-        const f = p.life / p.max;
-        if (p.t === 'f') { p.x += p.vx * dt + Math.sin((now / 140) + p.w + p.y * 2) * .006 * dt; p.y += p.vy * dt; p.vy *= Math.pow(1.006, dt);
-          const w = p.s * S * (1 - f * .55), h = w * 2.1, spr = SPR[f < .07 ? 0 : f < .35 ? 1 : f < .65 ? 2 : 3];
-          ctx.globalAlpha = Math.min(1, (1 - f) * 1.6) * .5 * (f < .08 ? f / .08 : 1);
-          ctx.drawImage(spr, X(p.x) - w / 2, X(p.y) - h * .75, w, h); ctx.globalAlpha = 1; }
-        else if (p.t === 'e') { p.x += p.vx * dt; p.y += p.vy * dt; ctx.fillStyle = `rgba(255,${120 + Math.random() * 80 | 0},40,${(1 - f) * .9})`; ctx.beginPath(); ctx.arc(X(p.x), X(p.y), p.s * S, 0, 6.3); ctx.fill(); }
-        else if (p.t === 's') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .0015 * dt; const r = p.s * S * (1 - f); ctx.fillStyle = `rgba(255,230,120,${1 - f})`;
-          ctx.save(); ctx.translate(X(p.x), X(p.y)); ctx.rotate(f * 3); ctx.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? r * .35 : r; ctx.lineTo(Math.cos(j * Math.PI / 4) * rr, Math.sin(j * Math.PI / 4) * rr); } ctx.fill(); ctx.restore(); }
-        else {   // dust ('d') and ash ('a'): drift, fall, settle, fade
-          p.vy += (p.t === 'a' && p.life < p.max * .35 ? -.0006 : .0016) * dt; p.vx *= Math.pow(.97, dt);
-          p.x += p.vx * dt; p.y += p.vy * dt;
-          if (p.floor != null && p.y > p.floor) { p.y = p.floor; p.vy = 0; p.vx *= .6; }
-          ctx.globalAlpha = f > .7 ? (1 - f) / .3 : 1; ctx.fillStyle = p.c;
-          ctx.beginPath(); ctx.arc(X(p.x), X(p.y), p.s * S, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
-        }
-      }
-    }
-    ctx.globalCompositeOperation = 'source-over';
-    if (P.length || E.size) raf = requestAnimationFrame(frame); else last = 0;
-  }
-  const run = () => { size(); if (!raf) raf = requestAnimationFrame(frame); };
-  return {
-    size, S: () => S,
-    on(name, e) { E.set(name, e); run(); },
-    off(name) { const e = E.get(name); if (e && !e.fade) e.fade = performance.now(); },
-    kill(name) { E.delete(name); },
-    has: name => E.has(name) && !E.get(name).fade,
-    dust(x, y, light, n = 46, ash = false) {     // a piece crumbling at square (x, y) = its top-left corner
-      const cols = ash ? ['#2b2522', '#4a4440', '#6f6a66', '#9b9590', '#1a1512'] : light ? ['#f3ead8', '#d9ccb2', '#bfae8e', '#fff8ea'] : ['#3a3430', '#56504a', '#241f1c', '#6c655e'];
-      for (let i = 0; i < n; i++) {
-        const px = x + .2 + Math.random() * .6, py = y + .15 + Math.random() * .75;
-        P.push({t: ash ? 'a' : 'd', x: px, y: py, vx: (Math.random() - .5) * .03, vy: (ash ? -.01 : -.012) - Math.random() * .02, c: cols[Math.random() * cols.length | 0], s: .012 + Math.random() * .03, life: 0, max: (ash ? 110 : 70) + Math.random() * 50, floor: y + .9 + Math.random() * .08});
-        if (ash && Math.random() < .25) bit('e', px, py, (Math.random() - .5) * .01, -.01 - Math.random() * .015, null, .02, 50 + Math.random() * 40);
-      }
-      run();
-    },
-    sparkle(x, y, n = 26) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, sp = .01 + Math.random() * .035; bit('s', x + .5, y + .5, Math.cos(a) * sp, Math.sin(a) * sp - .01, null, .06 + Math.random() * .07, 35 + Math.random() * 30); } run(); },
-    clear() { P.length = 0; E.clear(); ctx.clearRect(0, 0, cv.width, cv.height); },
-  };
-}
-const winChance = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 
 function viewGame(v, gid) {
   document.title = 'Game · Chess';
@@ -2786,6 +2597,8 @@ function viewGame(v, gid) {
     const loser = fin && G.result && G.result !== '1/2-1/2' ? (G.result === '1-0' ? 'b' : 'w') : null;
     const resigned = fin && /resigned/.test(G.reason || ''), drawn = fin && G.result === '1/2-1/2';
     const burnSq = FX.anim && atEnd && checkSq >= 0 && G.status === 'active' ? checkSq : -1;
+    const CS = atEnd && G.status === 'active' && !editing ? checkSquares(c) : {nogo: [], line: []};
+    const nogo = new Set(CS.nogo.map(sqIdx)), cline = new Set(CS.line.map(sqIdx));
     const gcard = G.coach && G.coach[plies], GRADE_SYM = {best: '!!', excellent: '!', good: '✓', book: '📖', inaccuracy: '?!', mistake: '?', blunder: '??'};
     const gradeSq = gcard && gcard.kind !== 'engine' && gcard.grade && gcard.uci && GRADE_SYM[gcard.grade] ? sqIdx(gcard.uci.slice(2, 4)) : -1;
     let dots = new Map();
@@ -2800,6 +2613,7 @@ function viewGame(v, gid) {
       if (dots.has(i)) cls.push('tgt');
       if (i === checkSq) cls.push('chk');
       if (i === burnSq) cls.push('burn');
+      if (nogo.has(i)) cls.push('nogo'); if (cline.has(i)) cls.push('cline');
       if (mate && atEnd && i === mate.k && mate.phase) cls.push(['', 'burn', 'char', 'ash'][mate.phase]);
       if (p && p.type === 'k' && FX.anim) { if (drawn) cls.push('kgrey'); if (resigned && p.color === loser) cls.push('kdown', endFresh ? 'anim' : 'still'); }
       if (A && A.badges[i] && FX.anim) { if (A.badges[i].includes('hang')) cls.push('hang'); else if (A.badges[i].includes('target')) cls.push('tglow'); }
@@ -2933,7 +2747,7 @@ function viewGame(v, gid) {
       else if (!cap) sfx('step', T);
       if (cap) { sfx('capture', T); sfx('dust', T + .06, .8); }
       if (promo) { sfx('grow', T); sfx('sparkle', T + .45); }
-      if (after.in_check() && !mated) { sfx('check', T + .08); if (FX.anim) sfx('ignite', T + .15, .9); boardEl.classList.remove('flash'); void boardEl.offsetWidth; boardEl.classList.add('flash'); }
+      if (after.in_check() && !mated) { sfx('check', T + .08); sfx('ignite', T + .15, .9); boardEl.classList.remove('flash'); void boardEl.offsetWidth; boardEl.classList.add('flash'); }
     }
     dragged = null;
     if (!FX.anim) return;
@@ -3026,12 +2840,15 @@ function viewGame(v, gid) {
       const key = ply + turn + flip;
       if (fireKey !== key) {
         const [kc, kr] = disp(kingIdx(c, turn));
-        BFX.kill('half'); BFX.kill('king');
-        BFX.on('half', {kind: 'half', top, rate: 4.5, k: .9});
+        BFX.kill('frame'); BFX.kill('king'); BFX.kill('grid');
+        BFX.on('frame', {kind: 'frame', top, rate: 4, k: .75});
+        BFX.on('grid', {kind: 'grid', top, rate: 24, k: .4});
         BFX.on('king', {kind: 'king', x: kc + .5, y: kr + .5, rate: 2.2, k: .75});
-        setHalf('check ' + (top ? 'top' : 'bottom')); fireKey = key;
+        boardEl.classList.remove('fire-top', 'fire-bottom'); boardEl.classList.add('fire-' + (top ? 'top' : 'bottom'));
+        fireKey = key;
       }
-    } else if (fireKey) { BFX.off('half'); BFX.off('king'); fireKey = null; if (!mate) setHalf(''); }
+    } else if (fireKey) { BFX.off('frame'); BFX.off('king'); BFX.off('grid'); fireKey = null; boardEl.classList.remove('fire-top', 'fire-bottom'); }
+    fireLoop(atEnd && G.status === 'active' && c.in_check() && !editing);
     // the end of the game
     const over = G.status === 'finished';
     if (over && G.reason === 'checkmate' && atEnd && FX.anim) {
@@ -3097,11 +2914,14 @@ function viewGame(v, gid) {
     fb.innerHTML = btn('bar', '📊', 'Win bar', 'Show or hide the chance-of-winning bar beside the board')
       + btn('anim', '🎞️', 'Animations', 'Piece movement, fire, dust, confetti and other effects')
       + btn('sound', FX.sound ? '🔊' : '🔈', 'Sounds', 'Move, capture, check and game-end sounds')
+      + `<button class="fxt ${MUSIC.on ? 'on' : ''}" id="fxmusic" aria-haspopup="dialog" title="Background sounds: theme and volume">🎵 ${esc(MUSIC.on ? AMB_THEMES[MUSIC.chess].name : 'Background off')}</button>`
       + (FX.bar && evHidden ? '<span class="small muted fxnote">The win bar appears after the game: players can\'t see it during a game between two people.</span>' : '');
-    fb.querySelectorAll('.fxt').forEach(b => b.onclick = () => {
+    $('#fxmusic').onclick = e => musicPop(e.currentTarget, 'chess', drawFxBar);
+    fb.querySelectorAll('.fxt[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k; FX[k] = !FX[k]; saveFx();
       if (k === 'sound' && FX.sound) sfxLoad();
-      if (k === 'anim' && !FX.anim) { finishAnims(); BFX.clear(); fireKey = null; setHalf(''); if (mate) { mate.timers.forEach(clearTimeout); mate = null; } $('#bstage').classList.remove('shake'); const r = document.querySelector('canvas.rain'); if (r) r.remove(); }
+      if (k === 'sound' && !FX.sound) fireLoop(false);
+      if (k === 'anim' && !FX.anim) { finishAnims(); BFX.clear(); fireKey = null; setHalf(''); fireLoop(false); boardEl.classList.remove('fire-top', 'fire-bottom'); if (mate) { mate.timers.forEach(clearTimeout); mate = null; } $('#bstage').classList.remove('shake'); const r = document.querySelector('canvas.rain'); if (r) r.remove(); }
       draw();
     });
   }
@@ -3616,7 +3436,8 @@ function viewGame(v, gid) {
     };
   }
 
-  cleanup = () => { route_redraw = () => {}; onSpeakMarks = null; window.removeEventListener('resize', layout); stopSpeech(); closed = true; finishAnims(); BFX.clear(); if (mate) mate.timers.forEach(clearTimeout); const rn = document.querySelector('canvas.rain'); if (rn) rn.remove(); clearInterval(tick); clearInterval(awake); comms.cleanup(); document.removeEventListener('keydown', onKey); if (ws) ws.close(); };
+  cleanup = () => { route_redraw = () => {}; onSpeakMarks = null; window.removeEventListener('resize', layout); stopSpeech(); closed = true; finishAnims(); BFX.clear(); fireLoop(false); ambient(null); const mp = document.querySelector('.mpop'); if (mp) mp.remove(); if (mate) mate.timers.forEach(clearTimeout); const rn = document.querySelector('canvas.rain'); if (rn) rn.remove(); clearInterval(tick); clearInterval(awake); comms.cleanup(); document.removeEventListener('keydown', onKey); if (ws) ws.close(); };
+  ambient('chess');
   api('/api/games/' + gid).then(setState).catch(e => { $('#status').textContent = e.status === 404 ? 'This game does not exist.' : e.message; closed = true; });
   connect();
 }

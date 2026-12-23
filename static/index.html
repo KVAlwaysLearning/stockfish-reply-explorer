@@ -68,6 +68,47 @@ header p{margin:0;color:var(--muted);max-width:76ch;font-size:14px}
 .sq.tgt::before{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#55555599;z-index:2}
 .sq.tgt.cap::before{width:86%;height:86%;background:none;border:5px solid #55555599}
 .pc{position:relative;z-index:1;width:92%;height:92%;pointer-events:none;filter:drop-shadow(0 2px 1px #0004)}
+/* effects */
+.bstage{position:relative;min-width:0}
+.bw.nobar{grid-template-columns:minmax(0,1fr)}
+.fxl{position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:6px}
+.fxc{position:absolute;pointer-events:none;z-index:6}
+.fxp{position:absolute;width:12.5%;height:12.5%;padding:.5%;pointer-events:none;z-index:3}
+.fxp.crumble{animation:crumble .6s ease-in forwards}
+@keyframes crumble{0%{opacity:1}40%{opacity:.8;filter:blur(1px) brightness(1.3) contrast(.7)}100%{opacity:0;filter:blur(4px) brightness(1.6);transform:translateY(10%) scale(.85)}}
+.fxp.passghost{opacity:.45;filter:grayscale(1) blur(.5px);animation:pghost .9s ease forwards}
+@keyframes pghost{to{opacity:0;transform:scale(1.15)}}
+.pc.morph{animation:morph .9s ease}
+@keyframes morph{0%{transform:scale(.6);filter:brightness(2.4) drop-shadow(0 0 14px #ffe27a)}45%{transform:scale(1.18);filter:brightness(1.6) drop-shadow(0 0 18px #ffd34a)}100%{transform:scale(1)}}
+.fxhalf{position:absolute;left:0;right:0;height:50%;pointer-events:none;z-index:1}
+.fxhalf.bottom{bottom:0}.fxhalf.top{top:0}
+.fxhalf.mate{height:100%;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 100%,#ff4a0088,#ff2a0033 55%,transparent 80%);animation:heat .5s ease-in-out infinite alternate}
+.fxhalf.mate.top{background:radial-gradient(ellipse at 50% 0%,#ff4a0088,#ff2a0033 55%,transparent 80%)}
+.fxhalf.scorched{mix-blend-mode:multiply}
+.fxhalf.scorched.bottom{background:linear-gradient(0deg,#1a0d0599,#3a1a0a55 55%,transparent)}
+.fxhalf.scorched.top{background:linear-gradient(180deg,#1a0d0599,#3a1a0a55 55%,transparent)}
+@keyframes heat{from{opacity:.65}to{opacity:1}}
+#board.fire-bottom{animation:fireb 1s ease-in-out infinite alternate}
+#board.fire-top{animation:firet 1s ease-in-out infinite alternate}
+@keyframes fireb{from{box-shadow:0 0 0 6px #3a2818,0 10px 22px -4px #ff5a1a99,0 18px 40px #0008}to{box-shadow:0 0 0 6px #6a2a10,0 14px 34px -2px #ff7a1acc,0 18px 40px #0008}}
+@keyframes firet{from{box-shadow:0 0 0 6px #3a2818,0 -10px 22px -4px #ff5a1a99,0 18px 40px #0008}to{box-shadow:0 0 0 6px #6a2a10,0 -14px 34px -2px #ff7a1acc,0 18px 40px #0008}}
+#board.flash{animation:bflash .7s ease}
+@keyframes bflash{35%{box-shadow:0 0 0 6px #ff3a1a,0 0 34px #ff3a1acc,0 18px 40px #0008}}
+.sq.nogo{background-image:linear-gradient(#ff1e1e55,#ff1e1e55);box-shadow:inset 0 0 0 3px #ff3030,inset 0 0 18px 4px #ff3030aa}
+.sq.cline{background-image:repeating-linear-gradient(135deg,#ff2a2a55 0 7px,transparent 7px 14px);box-shadow:inset 0 0 0 2px #ff505099}
+.sq.nogo.cline{background-image:repeating-linear-gradient(135deg,#ff2a2a55 0 7px,transparent 7px 14px),linear-gradient(#ff1e1e55,#ff1e1e55)}
+.sq.burn .pc{animation:kburn .45s ease-in-out infinite alternate;z-index:3}
+@keyframes kburn{from{filter:sepia(.5) saturate(2.2) hue-rotate(-18deg) brightness(.95) drop-shadow(0 0 4px #ff6a00)}to{filter:sepia(.75) saturate(2.8) hue-rotate(-25deg) brightness(.8) drop-shadow(0 0 10px #ff3a00);transform:translateY(-2%) scale(1.04)}}
+.sq.char .pc{filter:brightness(.28) sepia(.9) contrast(1.4) drop-shadow(0 0 8px #ff4a00)}
+.sq.ash .pc{visibility:hidden}
+.sq.ash::before{content:"";position:absolute;left:18%;right:18%;bottom:10%;height:22%;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,#5a5450,#2c2724 55%,#1b1715aa 75%,transparent);z-index:2}
+.sq.kgrey .pc{filter:grayscale(1) brightness(.85)}
+.stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);white-space:nowrap;font:900 clamp(40px,8vw,120px)/1 Archivo,Inter,sans-serif;color:#e8e2d6;padding:.08em .3em;border:.06em solid #e8e2d6;border-radius:.15em;opacity:.82;text-shadow:0 3px 10px #0009;background:#1d130c55;z-index:7}
+.stamp.pop{animation:stamp .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.6);opacity:0}}
+.bstage.shake{animation:shake .5s linear 4}
+@keyframes shake{20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-2px)}80%{transform:translate(2px,2px)}}
+canvas.rain{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9000}
 #ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 6px #0006)}
 .pc.lift{opacity:.25}
 .co{position:absolute;font:600 max(9px,1.9cqw) Inter,sans-serif;opacity:.75;z-index:1}
@@ -143,7 +184,7 @@ select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--l
   <div id="main">
     <div class="bw">
       <div id="ebar" role="img" aria-label="Evaluation bar"><i></i><b class="t"></b><b class="u"></b></div>
-      <div id="board"><svg id="arrows" viewBox="0 0 80 80" aria-hidden="true"></svg><div id="promo" role="dialog" aria-label="Promote to"><div></div></div></div>
+      <div class="bstage" id="bstage"><div id="board"><svg id="arrows" viewBox="0 0 80 80" aria-hidden="true"></svg><div id="promo" role="dialog" aria-label="Promote to"><div></div></div></div><div class="fxl" id="fxl" aria-hidden="true"></div></div>
     </div>
     <div id="evtext"></div>
     <div id="turn"></div>
@@ -161,6 +202,8 @@ select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--l
         <ul id="legend" hidden></ul>
         <p class="small">With both off, only the golden arrow and the bar are worked out, which is the fastest.</p>
       </div>
+      <div class="card" id="fxT" aria-label="Effects"></div>
+      <div class="card" id="fxM" aria-label="Background sounds"></div>
       <div class="grp">
         <button id="undo" type="button">Take back</button>
         <button id="flip" type="button">Flip</button>
@@ -227,6 +270,7 @@ li.top .rep{border-color:var(--acc)}
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
+<script src="/static/chessfx.js"></script>
 <script>
 {
 const API = 'api/analyse';
@@ -280,6 +324,7 @@ const pieceAt = sq => editing ? (edit[sq] ? {color: edit[sq][0], type: edit[sq][
 function drawBoard() {
   const targets = sel && !editing ? game.moves({square: sel, verbose: true}) : [];
   const inCheck = !editing && game.in_check();
+  const CS = inCheck && !game.game_over() ? checkSquares(game) : {nogo: [], line: []};
   for (let i = 0; i < 64; i++) {
     const sq = sqAt(i), el = cells[i], p = pieceAt(sq);
     const light = (FILES.indexOf(sq[0]) + +sq[1]) % 2 === 0;          // a1 dark, h1 light
@@ -287,7 +332,7 @@ function drawBoard() {
     el.dataset.sq = sq;
     el.className = 'sq ' + (light ? 'l' : 'd') +
       (!editing && last && (last.from === sq || last.to === sq) ? ' last' : '') + (sel === sq ? ' sel' : '') +
-      (t ? ' tgt' + (p ? ' cap' : '') : '') + (inCheck && p && p.type === 'k' && p.color === game.turn() ? ' chk' : '');
+      (t ? ' tgt' + (p ? ' cap' : '') : '') + (inCheck && p && p.type === 'k' && p.color === game.turn() ? ' chk' : '') + fxKingCls(sq, p) + (CS.nogo.includes(sq) ? ' nogo' : '') + (CS.line.includes(sq) ? ' cline' : '');
     const r = Math.floor(i / 8), c = i % 8;
     el.innerHTML = (p ? img(p.color, p.type) : '') + (r === 7 ? `<span class="co f">${sq[0]}</span>` : '') + (c === 0 ? `<span class="co r">${sq[1]}</span>` : '');
     el.setAttribute('aria-label', sq + (p ? ' ' + NAME[p.color] + ' ' + p.type : ''));
@@ -297,7 +342,9 @@ function drawBoard() {
     : game.game_over() ? `<b>Game over</b> · ${game.in_checkmate() ? NAME[game.turn() === 'w' ? 'b' : 'w'] + ' wins by checkmate' : 'Draw'}`
     : `<b>${NAME[game.turn()]} to move</b>${engineTurn() ? ' (Stockfish)' : auto ? ' (you)' : ''}${inCheck ? ' · check' : ''} · move ${+game.fen().split(' ')[5]}`;
   drawArrows();
+  if (typeof fxState === 'function' && !fxDrawing) { fxDrawing = true; try { fxState(fxFresh); } finally { fxDrawing = false; fxFresh = false; } }
 }
+let fxDrawing = false, fxFresh = false;
 
 /* arrows in an 80x80 board space (10 per square) */
 function arrow(from, to, color, w = 2.3, op = .88, dash = '') {
@@ -408,6 +455,8 @@ function askPromotion(from, to) {
 }
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function slide(m) {
+  const pm = fxPending; fxPending = null;
+  if (pm && m) { fxMove(pm, true); return; }
   if (!m || still.matches) return;
   const a = board.querySelector(`[data-sq="${m.from}"]`), b = board.querySelector(`[data-sq="${m.to}"]`);
   const pc = b && b.querySelector('.pc'); if (!a || !pc) return;
@@ -419,11 +468,11 @@ function play(m, quiet, glide) {
   if (moving || editing) return false;
   const done = game.move(m);
   if (!done) return false;
-  last = done; sel = null;
+  last = done; sel = null; fxPending = done; fxFresh = true;
   if (!quiet) changed(glide ? done : null);
   return done;
 }
-function changed(glided) { picked = -1; drawBoard(); slide(glided); drawMoves(); analyse(); }
+function changed(glided) { picked = -1; drawBoard(); if (glided) slide(glided); else if (fxPending) { const pm = fxPending; fxPending = null; fxMove(pm, false); } drawMoves(); analyse(); }
 function playPair(l) {                        // their move glides in, then the answer
   if (!l || moving || engineTurn()) return;
   if (auto) { play(toMove(l.pv[0]), false, true); return; }   // Stockfish answers by itself
@@ -720,6 +769,114 @@ $('list').addEventListener('click', e => {
   const l = lines[+b.dataset.i]; if (!l) return;
   if (b.dataset.a) playPair(l); else play(toMove(l.pv[0]), false, true);
 });
+/* ---------- effects: sounds, piece animation, fire on check, burning checkmate, dust, result rain ---------- */
+const stage = $('bstage'), fxl = $('fxl'), BFX = makeBoardFx(stage, board);
+let fxPending = null, mateFx = null, fireOn = false, overFx = '', fxTimers = [];
+const fxDisp = sq => { const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; return [flip ? 7 - f : f, flip ? r : 7 - r]; };
+const cellOf = sq => board.querySelector(`[data-sq="${sq}"]`);
+function fxClone(color, type, sq, cls) {
+  const [c, r] = fxDisp(sq), el = document.createElement('img');
+  el.src = PIECE[color + type]; el.alt = ''; el.className = 'fxp ' + cls;
+  el.style.left = c * 12.5 + '%'; el.style.top = r * 12.5 + '%'; fxl.append(el); return el;
+}
+function fxAnimate(sq, fromSq, type, dur, delay = 0) {
+  const pc = cellOf(sq) && cellOf(sq).querySelector('.pc'); if (!pc || !dur) return;
+  const S = board.clientWidth / 8, [c1, r1] = fxDisp(fromSq), [c2, r2] = fxDisp(sq), dx = (c1 - c2) * S, dy = (r1 - r2) * S, dist = Math.max(Math.abs(c1 - c2), Math.abs(r1 - r2));
+  let kf;
+  if (type === 'n') kf = [{transform: `translate(${dx}px,${dy}px)`}, {transform: `translate(${dx / 2}px,${dy / 2 - S * .7}px) scale(1.2)`, offset: .5}, {transform: 'none'}];
+  else if (type === 'k' || type === 'p') { kf = []; for (let s = 0; s <= dist; s++) { const k = s / dist; kf.push({transform: `translate(${dx * (1 - k)}px,${dy * (1 - k)}px)`, offset: k}); if (s < dist) kf.push({transform: `translate(${dx * (1 - k - .5 / dist)}px,${dy * (1 - k - .5 / dist) - S * .18}px)`, offset: k + .5 / dist}); } }
+  else kf = [{transform: `translate(${dx}px,${dy}px)`}, {transform: 'none'}];
+  pc.style.zIndex = 4;
+  pc.animate(kf, {duration: dur, delay, fill: 'backwards', easing: 'nrq'.includes(type) && type !== 'n' ? 'cubic-bezier(.4,0,.2,1)' : 'linear'});
+}
+function fxMove(mv, glide) {
+  const [fc, fr] = fxDisp(mv.from), [tc, tr] = fxDisp(mv.to), dist = Math.max(Math.abs(fc - tc), Math.abs(fr - tr));
+  const ep = mv.flags.includes('e'), castle = mv.flags.includes('k') || mv.flags.includes('q'), cap = !!mv.captured, promo = !!mv.promotion;
+  const dur = FX.anim && glide && !still.matches ? (mv.piece === 'n' ? 380 : Math.min(460, 170 + 60 * dist)) : 0, T = dur / 1000;
+  const mated = game.in_checkmate();
+  if (castle) sfx('castle');
+  else if (mv.piece === 'n' && !cap) sfx('hop', Math.max(0, T - .24));
+  else if ('brq'.includes(mv.piece) && !promo) { if (dur) sfx('slide', 0, .7); if (!cap) sfx('land', T); }
+  else if (!cap) sfx('step', T);
+  if (cap) { sfx('capture', T); sfx('dust', T + .06, .8); }
+  if (promo) { sfx('grow', T); sfx('sparkle', T + .45); }
+  if (game.in_check() && !mated) { sfx('check', T + .08); sfx('ignite', T + .15, .9); board.classList.remove('flash'); void board.offsetWidth; board.classList.add('flash'); }
+  if (!FX.anim) return;
+  fxAnimate(mv.to, mv.from, mv.piece, dur);
+  if (castle) { const rank = mv.from[1], [rf, rt] = mv.flags.includes('k') ? ['h', 'f'] : ['a', 'd']; fxAnimate(rt + rank, rf + rank, 'r', 300, dur * .55); }
+  if (cap) {
+    const capSq = ep ? mv.to[0] + mv.from[1] : mv.to, v = fxClone(mv.color === 'w' ? 'b' : 'w', mv.captured, capSq, 'victim');
+    fxTimers.push(setTimeout(() => { v.classList.add('crumble'); const [c, r] = fxDisp(capSq); BFX.dust(c, r, mv.color !== 'w'); setTimeout(() => v.remove(), 650); }, Math.max(0, dur - 40)));
+    if (ep) { const g = fxClone(mv.color === 'w' ? 'b' : 'w', 'p', mv.to[0] + (mv.color === 'w' ? '6' : '3'), 'passghost'); setTimeout(() => g.remove(), 900); }
+  }
+  if (promo) fxTimers.push(setTimeout(() => { const pc = cellOf(mv.to) && cellOf(mv.to).querySelector('.pc'); if (pc) pc.classList.add('morph'); const [c, r] = fxDisp(mv.to); BFX.sparkle(c, r, 34); }, dur));
+}
+function fxHalf(cls) { let h = fxl.querySelector('.fxhalf'); if (!cls) { if (h) h.remove(); return; } if (!h) { h = document.createElement('div'); fxl.prepend(h); } h.className = 'fxhalf ' + cls; }
+function fxStamp(show, pop) { let s = fxl.querySelector('.stamp'); if (!show) { if (s) s.remove(); return; } if (!s) { s = document.createElement('div'); s.className = 'stamp'; s.textContent = '½–½'; fxl.append(s); } if (pop) s.classList.add('pop'); }
+function fxRain(winner) {                 // winner 'w' / 'b'; you are the side Stockfish isn't playing
+  const won = !auto || auto !== winner;
+  if (won) { sfx('confetti'); sfx('applause', .7, .9); } else sfx('lose');
+  rainScreen(won ? 'win' : 'lose');
+}
+function fxKingCls(sq, p) {               // extra classes for a king's square
+  if (!p || p.type !== 'k' || editing) return '';
+  if (mateFx && mateFx.sq === sq && mateFx.phase) return ' ' + ['', 'burn', 'char', 'ash'][mateFx.phase];
+  if (FX.anim && game.in_check() && !game.game_over() && p.color === game.turn()) return ' burn';
+  if (FX.anim && game.game_over() && !game.in_checkmate()) return ' kgrey';
+  return '';
+}
+function fxReset() { fxTimers.forEach(clearTimeout); fxTimers = []; if (mateFx) mateFx.timers.forEach(clearTimeout); mateFx = null; fxHalf(''); fxStamp(false); stage.classList.remove('shake'); BFX.kill('edge'); BFX.kill('half'); BFX.kill('ember'); const r = document.querySelector('canvas.rain'); if (r) r.remove(); }
+function fxState(fresh) {                 // after every board drawing: fire while in check, the end of the game
+  BFX.size();
+  const turn = game.turn(), top = turn !== (flip ? 'b' : 'w'), key = editing ? '' : game.fen();
+  const chk = !editing && game.in_check() && !game.game_over();
+  if (chk && FX.anim) {
+    if (fireOn !== key) {
+      const ksq = FILES.split('').flatMap(f => [1, 2, 3, 4, 5, 6, 7, 8].map(r => f + r)).find(s => { const p = game.get(s); return p && p.type === 'k' && p.color === turn; });
+      const [kc, kr] = fxDisp(ksq);
+      BFX.kill('frame'); BFX.kill('king'); BFX.kill('grid');
+      BFX.on('frame', {kind: 'frame', top, rate: 4, k: .75}); BFX.on('grid', {kind: 'grid', top, rate: 24, k: .4}); BFX.on('king', {kind: 'king', x: kc + .5, y: kr + .5, rate: 2.2, k: .75});
+      board.classList.remove('fire-top', 'fire-bottom'); board.classList.add('fire-' + (top ? 'top' : 'bottom')); fireOn = key;
+    }
+  } else if (fireOn) { BFX.off('frame'); BFX.off('king'); BFX.off('grid'); board.classList.remove('fire-top', 'fire-bottom'); fireOn = false; }
+  fireLoop(chk);
+  const over = !editing && game.game_over() ? key : '';
+  if (over !== overFx) {
+    const hadMate = !!mateFx;
+    fxReset(); overFx = over;
+    if (hadMate) drawBoard();
+    if (over && fresh) {
+      if (game.in_checkmate()) {
+        const winner = turn === 'w' ? 'b' : 'w', ksq = FILES.split('').flatMap(f => [1, 2, 3, 4, 5, 6, 7, 8].map(r => f + r)).find(s => { const p = game.get(s); return p && p.type === 'k' && p.color === turn; });
+        if (!FX.anim) { sfx('thunder'); setTimeout(() => fxRain(winner), 350); }
+        else {
+          const [kc, kr] = fxDisp(ksq), at = (ms, f) => mateFx.timers.push(setTimeout(f, ms));
+          mateFx = {sq: ksq, phase: 0, timers: []};
+          at(420, () => { mateFx.phase = 1; drawBoard(); sfx('thunder'); sfx('roar', .2, .9); stage.classList.add('shake'); fxHalf('mate ' + (top ? 'top' : 'bottom'));
+            BFX.on('edge', {kind: 'edge', rate: 9, k: 1.1}); BFX.on('half', {kind: 'half', top, rate: 10, k: 1.3}); BFX.on('king', {kind: 'king', x: kc + .5, y: kr + .5, rate: 4, k: 1.15}); });
+          at(1900, () => { mateFx.phase = 2; drawBoard(); });
+          at(3200, () => { mateFx.phase = 3; drawBoard(); BFX.dust(kc, kr, false, 130, true); BFX.off('king'); });
+          at(3900, () => { BFX.off('edge'); BFX.off('half'); stage.classList.remove('shake'); fxHalf('scorched ' + (top ? 'top' : 'bottom')); BFX.on('ember', {kind: 'ember', x0: 0, y0: top ? 0 : 4, w: 8, h: 4, rate: .5}); fxRain(winner); });
+          at(9000, () => BFX.off('ember'));
+        }
+      } else { sfx('draw'); fxStamp(true, true); }
+    } else if (over && !game.in_checkmate()) fxStamp(true, false);
+  }
+}
+function drawFxToggles() {
+  $('fxT').innerHTML = [['bar', 'Win bar'], ['anim', 'Animations and fire'], ['sound', 'Sounds']].map(([k, t]) => `<label class="tog" for="fx_${k}">${t} <input type="checkbox" id="fx_${k}" ${FX[k] ? 'checked' : ''}></label>`).join('');
+  for (const k of ['bar', 'anim', 'sound']) $('fx_' + k).onchange = e => {
+    FX[k] = e.target.checked; saveFx();
+    if (k === 'sound') { if (FX.sound) sfxLoad(); else fireLoop(false); }
+    if (k === 'anim' && !FX.anim) { fxReset(); BFX.clear(); fireOn = false; board.classList.remove('fire-top', 'fire-bottom'); const r = document.querySelector('canvas.rain'); if (r) r.remove(); }
+    applyBar(); drawBoard();
+  };
+}
+function drawMusic() { const box = $('fxM'); box.innerHTML = ''; box.append(musicPanel('chess', null)); }
+drawMusic(); ambient('chess');
+function applyBar() { $('ebar').hidden = !FX.bar; document.querySelector('.bw').classList.toggle('nobar', !FX.bar); }
+drawFxToggles(); applyBar();
+addEventListener('resize', () => BFX.size());
 addEventListener('claude:export', e => e.detail?.setRows?.('#list', lines.map((l, i) => ({rank: i + 1, move: sanOf(game.fen(), l.pv[0]), score: scoreText(neg(l))}))));
 
 /* ---------- start, and keep the game if the page reloads ---------- */

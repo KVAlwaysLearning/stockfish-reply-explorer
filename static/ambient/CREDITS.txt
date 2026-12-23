@@ -1,0 +1,10 @@
+Background soundscapes used on this site
+
+The recordings in this folder come from Moodist (https://github.com/remvze/moodist, MIT licensed app).
+Moodist states that its sounds are licensed under the Pixabay Content License
+(https://pixabay.com/service/license-summary/) or CC0 (https://creativecommons.org/publicdomain/zero/1.0/):
+free to use, no attribution required. They were shortened to seamless loops, mixed down to mono and
+volume-levelled for this site. They are part of the games, not offered for separate download or sale.
+
+Files: birds, crickets, owl, woodpecker, campfire, droplets, howling-wind, river, waves, wind-in-trees,
+wind, temple, heavy-rain, light-rain, rain-on-leaves, thunder, singing-bowl, wind-chimes.
