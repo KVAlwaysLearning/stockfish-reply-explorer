@@ -288,6 +288,7 @@ class Live:
         self.cache: dict = {}          # fen -> Stockfish MultiPV analysis (shared by coach, engine notes, suggestions)
         self.away: dict = {}           # colour -> time (ms) when that player's 1-minute disconnect timer ends
         self.away_tasks: dict = {}     # colour -> task that ends the game when the timer runs out
+        self.coach_off = False         # a learner switched coach notes off: don't build them
 
     def board(self):
         return board_of(self.g)
@@ -511,6 +512,55 @@ async def engine_analyse(board: chess.Board, lines: int, secs: float):
         return await eng.analyse(board, chess.engine.Limit(time=secs, depth=22), multipv=lines)
 
 
+EVALS: dict = {}          # fen -> (centipawns for White, mate in N for White or None)
+
+
+async def quick_eval(board: chess.Board):
+    """A fast evaluation for the win-chance bar, from White's side."""
+    key = board.fen()
+    if key in EVALS:
+        return EVALS[key]
+    if board.is_checkmate():
+        r = (-100000 if board.turn == chess.WHITE else 100000, 0)
+    elif board.is_game_over(claim_draw=True):
+        r = (0, None)
+    else:
+        eng = ENGINE["engine"]
+        if eng is None:
+            return None
+        async with ENGINE["lock"]:
+            await eng.configure({"Skill Level": 20})
+            info = await eng.analyse(board, chess.engine.Limit(time=0.12, depth=14))
+        sc = info["score"].white()
+        r = (sc.score(mate_score=100000), sc.mate())
+    if len(EVALS) > 5000:
+        EVALS.clear()
+    EVALS[key] = r
+    return r
+
+
+async def send_evals(lv: Live, ws, uid, plies):
+    g = lv.g
+    if g["mode"] == "friend" and g["status"] == "active" and lv.color_of(uid):
+        return await ws.send_json({"t": "evals", "hidden": True})
+    moves = (g["moves"] or "").split()
+    out = []
+    for p in plies[:6]:
+        if not isinstance(p, int) or p < 0 or p > len(moves):
+            continue
+        b = chess.Board(g.get("start_fen") or chess.STARTING_FEN)
+        for m in moves[:p]:
+            b.push_uci(m)
+        try:
+            r = await quick_eval(b)
+        except Exception as e:  # noqa: BLE001
+            print("Eval failed:", repr(e), flush=True)
+            r = None
+        if r:
+            out.append([p, b.fen(), r[0], r[1], moves[p - 1] if p else ""])
+    await ws.send_json({"t": "evals", "list": out})
+
+
 async def analysis3(lv: Live, board: chess.Board, secs=None):
     key = board.fen()
     if key in lv.cache:
@@ -634,7 +684,7 @@ def maybe_engine(lv: Live):
                 return
             await push_move(lv, mv)
         await broadcast(lv)
-        if lv.g["learn"] and lv.g["status"] == "active":
+        if lv.g["learn"] and lv.g["status"] == "active" and not lv.coach_off:
             start_engine_note(lv, b, mv)
     lv.engine_task = asyncio.create_task(go())
 
@@ -848,6 +898,18 @@ async def handle(lv: Live, ws: WebSocket, u, msg):
     if t == "ping":
         await ws.send_json({"t": "pong", "server_now": now_ms()})
         return
+    if t == "eval":
+        plies = msg.get("plies")
+        if isinstance(plies, list):
+            await send_evals(lv, ws, u["id"], plies)
+        return
+    if t == "coach":                     # coach notes on/off (a learner's choice; watchers are ignored)
+        if me_color:
+            lv.coach_off = not msg.get("on", True)
+            if lv.coach_off:
+                for tk in list(lv.tasks):
+                    tk.cancel()
+        return
     if not me_color:
         await say("You are watching this game")
         return
@@ -935,7 +997,7 @@ async def handle(lv: Live, ws: WebSocket, u, msg):
             if mv not in b.legal_moves:
                 return await say("Illegal move")
             await push_move(lv, mv)
-            if g["mode"] == "engine" and g["learn"]:
+            if g["mode"] == "engine" and g["learn"] and not lv.coach_off:
                 start_review(lv, b, mv)
         elif t == "resign":
             if g["status"] != "active":
