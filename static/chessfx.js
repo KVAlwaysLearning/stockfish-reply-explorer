@@ -343,10 +343,11 @@ function musicPanel(game, onChange) {
   el.innerHTML = `<label class="mrow"><input type="checkbox" class="mon" ${MUSIC.on ? 'checked' : ''}> <b>Background sounds</b></label>
     <label class="mrow">Theme <select class="mtheme" aria-label="Background sound theme">${opts}</select></label>
     <label class="mrow">Volume <input type="range" class="mvol" min="0" max="0.8" step="0.02" value="${MUSIC.vol}" aria-label="Background volume"></label>
-    <span class="mnote">Free nature recordings (Pixabay licence / CC0)</span>`;
+    <span class="mnote">Free nature recordings (Pixabay licence / CC0). The scene changes with the theme.</span>`;
   el.querySelector('.mon').onchange = e => { MUSIC.on = e.target.checked; saveMusic(); if (MUSIC.on) { sfxCtx(); AMB.cur = null; } ambient(AMB.want || game); if (!MUSIC.on) { AMB.gen++; ambFadeOut(); AMB.cur = null; } onChange && onChange(); };
-  el.querySelector('.mtheme').onchange = e => { MUSIC[game] = e.target.value; saveMusic(); sfxCtx(); ambient(game); ambStart(); };
+  el.querySelector('.mtheme').onchange = e => { MUSIC[game] = e.target.value; saveMusic(); sfxCtx(); ambient(game); ambStart(); if (window.themeChanged) themeChanged(); onChange && onChange(); };
   el.querySelector('.mvol').oninput = e => ambVolume(+e.target.value);
+  if (window.themePanel) el.append(themePanel(game));
   return el;
 }
 // a small pop-up with the music panel, placed next to the button that opened it

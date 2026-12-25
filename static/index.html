@@ -271,6 +271,7 @@ li.top .rep{border-color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
 <script src="/static/chessfx.js"></script>
+<script src="/static/themes.js"></script>
 <script>
 {
 const API = 'api/analyse';
@@ -873,7 +874,7 @@ function drawFxToggles() {
   };
 }
 function drawMusic() { const box = $('fxM'); box.innerHTML = ''; box.append(musicPanel('chess', null)); }
-drawMusic(); ambient('chess');
+drawMusic(); ambient('chess'); themeAttach('chess', {redraw: () => drawBoard(), pieces: PIECE});
 function applyBar() { $('ebar').hidden = !FX.bar; document.querySelector('.bw').classList.toggle('nobar', !FX.bar); }
 drawFxToggles(); applyBar();
 addEventListener('resize', () => BFX.size());

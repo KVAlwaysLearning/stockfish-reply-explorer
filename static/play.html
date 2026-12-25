@@ -11,7 +11,7 @@
 :root{color-scheme:dark;--bg:#22170f;--panel:#2d1f15;--panel2:#36261a;--line:#4a3626;--ink:#f4eadd;--muted:#c2ae97;--acc:#ff6a3d;--lt:#ecd6b0;--dk:#a8774e;--gold:#f6c21c;--win:#5fc07a;--loss:#ff6b6b;--draw:#c2ae97}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif,"Segoe UI Emoji","Segoe UI Symbol","Apple Color Emoji","Noto Color Emoji"}
+html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif,"Segoe UI Emoji","Segoe UI Symbol","Apple Color Emoji","Noto Color Emoji"}
 button,select,input{font:inherit;color:inherit}
 a{color:#ffb38f}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -269,7 +269,7 @@ canvas.rain{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;
 .jk2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 @media (max-width:1000px){.jk2{grid-template-columns:minmax(0,1fr)}}
 .jk-stage{display:grid;gap:10px;min-width:0}
-.jk-board{position:relative;width:min(100%,max(340px,calc(100vh - 330px)));aspect-ratio:1;margin:0 auto;border-radius:22px;background:radial-gradient(circle at 50% 40%,#1f5a4c,#0f2f28 70%);box-shadow:inset 0 0 60px #0008}
+.jk-board{position:relative;width:min(100%,max(340px,calc(100vh - 330px)));aspect-ratio:1;margin:0 auto;border-radius:22px;background:transparent;box-shadow:none}
 .jk-board svg{position:absolute;inset:0;width:100%;height:100%}
 .jk-ov{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
 .jk-ov>*{pointer-events:auto}
@@ -344,7 +344,7 @@ canvas.rain{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;
 .jsw i:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
 .jsw[aria-checked="true"] i{background:#30a46c}.jsw[aria-checked="true"] i:after{left:17px}
 .jsw:focus-visible{outline:3px solid var(--acc)}
-.jk3 .jk-board{--u:6px;position:relative;width:100%;height:600px;margin:0 auto;border-radius:20px;background:radial-gradient(ellipse at 50% 45%,#1f5a4c,#0f2f28 75%);box-shadow:inset 0 0 60px #0008}
+.jk3 .jk-board{--u:6px;position:relative;width:100%;height:600px;margin:0 auto;border-radius:20px;background:transparent;box-shadow:none}
 .jk3 .jk-board svg#jboard{position:absolute;inset:0;width:100%;height:100%}
 .jk3 .jk-ov{position:absolute;inset:0;pointer-events:none}
 .jk3 .jk-ov>*{pointer-events:auto}
@@ -610,6 +610,7 @@ body.jkplay main{width:100%;padding:6px 8px 40px}
 
 <script src="/static/pieces.js"></script>
 <script src="/static/chessfx.js"></script>
+<script src="/static/themes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
 <script>
 'use strict';
@@ -1882,9 +1883,10 @@ function viewJk(v, gid) {
     const top = $('#top') && !$('#top').hidden ? $('#top').offsetHeight : 0;
     let L, fw, fh, mode;
     if (!phone) {
-      L = Math.max(320, Math.min(innerHeight - top - 84, cw / 1.3));
-      const sw = Math.max(0, Math.min((cw - L) / 2, L * .62));
-      fw = L + 2 * sw; fh = L; mode = 'h';
+      // 6 players: a slightly smaller cross so each side strip is wide enough for picture + card side by side
+      L = Math.max(320, Math.min(innerHeight - top - 84, cw / (n === 6 ? 1.82 : 1.3)));
+      const sw = Math.max(0, Math.min((cw - L) / 2, L * (n === 6 ? .45 : .62)));
+      fw = L + 2 * sw; fh = n === 6 ? Math.max(L, Math.min(innerHeight - top - 84, L * 1.32)) : L; mode = 'h';
     } else {
       L = cw; const sh = L * (n === 6 ? .44 : n === 4 ? .38 : .34);
       fw = L; fh = L + 2 * sh; mode = 'v';
@@ -1898,18 +1900,21 @@ function viewJk(v, gid) {
     // picture + name + waiting marbles + played card, side by side or stacked: whichever gives the bigger card
     const outerLeft = key !== 'R';
     const A = Math.min(r.w - 200, (r.h - 30) / 1.4), B = Math.min(r.w - 30, (r.h - 200) / 1.4);
-    const stack = B > A, cw = Math.max(40, A, B);
+    const stack = B > A * 1.15, cw = Math.max(40, stack ? B : A);
     let av, grave, card;
     if (!stack) {
       const ax = outerLeft ? r.x + 92 : r.x + r.w - 92, ay = r.y + r.h / 2 - 48;
-      av = [ax, ay]; grave = [0, 1, 2, 3].map(k => [ax + (k - 1.5) * g * 2.3, ay + 128]);
+      av = [ax, ay]; grave = [0, 1, 2, 3].map(k => [ax + (k % 2 - .5) * g * 2.3, ay + 116 + Math.floor(k / 2) * g * 2.3]);
       card = {x: outerLeft ? r.x + 185 + (r.w - 185) / 2 : r.x + (r.w - 185) / 2, y: r.y + r.h / 2, w: cw};
     } else {
       const ax = r.x + 70, ay = r.y + 62;
-      av = [ax, ay]; grave = [0, 1, 2, 3].map(k => [ax + 82 + k * g * 2.3, ay - 6]);
+      av = [ax, ay]; const cell = g * 2.3, x0 = ax + 62, right = x0 + cell + g <= r.x + r.w - 4;
+      grave = [0, 1, 2, 3].map(k => right ? [x0 + (k % 2) * cell, ay - cell / 2 + Math.floor(k / 2) * cell] : [ax + (k % 2 - .5) * cell, ay + 104 + Math.floor(k / 2) * cell]);
       card = {x: r.x + r.w / 2, y: r.y + 185 + (r.h - 195) / 2, w: cw};
     }
     card.rot = key === 'R' || key === 'B' ? 3 : -3;
+    // waiting marbles always stay inside their own seat block, never over the board
+    grave = grave.map(([x, y]) => [Math.min(r.x + r.w - g * 1.2, Math.max(r.x + g * 1.2, x)), Math.min(r.y + r.h - g * 1.2, Math.max(r.y + g * 1.2, y))]);
     return {r, av, grave, card, stack};
   }
   function geo() {
@@ -1930,12 +1935,63 @@ function viewJk(v, gid) {
       arr.sort((a, b) => a.k - b.k);
       const side = key === 'L' || key === 'R';
       const x1 = key === 'L' ? FR.x0 + pad : key === 'R' ? 1000 + pad : 0, x2 = key === 'L' ? -pad : key === 'R' ? FR.x0 + FR.vw - pad : 1000;
-      const y1 = key === 'T' ? FR.y0 + pad : key === 'B' ? 1000 + pad : 0, y2 = key === 'T' ? -pad : key === 'B' ? FR.y0 + FR.vh - pad : 1000;
+      const y1 = key === 'T' ? FR.y0 + pad : key === 'B' ? 1000 + pad : FR.y0 + pad, y2 = key === 'T' ? -pad : key === 'B' ? FR.y0 + FR.vh - pad : FR.y0 + FR.vh - pad;
       arr.forEach((o, i) => {
         const r = side ? {x: x1, w: x2 - x1, y: y1 + (y2 - y1) * i / arr.length, h: (y2 - y1) / arr.length}
           : {y: y1, h: y2 - y1, x: x1 + (x2 - x1) * i / arr.length, w: (x2 - x1) / arr.length};
-        blocks[o.p] = blockLayout(r, key, Math.min(mr, 20));
+        blocks[o.p] = blockLayout(r, key, Math.min(mr, 20)); blocks[o.p].key = key;
       });
+    }
+    // wide screens: each played card goes beside its player's picture, in the biggest free spot next to it
+    // (the empty corners between the arms), so cards can be much larger; the result is cached per table shape
+    if (FR.mode === 'h') {
+      const cache = geo._cz || (geo._cz = {}), ck = [n, mine, Math.round(FR.vw), Math.round(FR.vh)].join(',');
+      if (!cache[ck]) {
+        const pts = [], clear = s * 1.05, z = {}, Rc = s * (r0 + (n === 2 ? 1.6 : 0.9)) + s * .4;
+        for (let i = 0; i < n * 19; i++) pts.push(hole(i));
+        for (let q = 0; q < n; q++) for (let k = 0; k < 4; k++) pts.push(safe(q, k));
+        for (let q = 0; q < n; q++) for (let u = r0 - .5; u <= r0 + 7.6; u += .5) for (const w2 of [-2.6, -1, 1, 2.6]) pts.push(uv(q, u, w2));
+        const taken = Object.values(blocks).map(b => ({x: b.key === 'L' ? b.r.x : b.r.x + b.r.w - 190, y: b.r.y, w: 190, h: b.r.h}));
+        const free = (x, y, w, h) => x >= FR.x0 + pad && x + w <= FR.x0 + FR.vw - pad && y >= FR.y0 + pad && y + h <= FR.y0 + FR.vh - pad
+          && !pts.some(([px, py]) => px > x - clear && px < x + w + clear && py > y - clear && py < y + h + clear)
+          && Math.hypot(Math.max(x, Math.min(500, x + w)) - 500, Math.max(y, Math.min(500, y + h)) - 500) > Rc
+          && !taken.some(t => x < t.x + t.w + 10 && x + w > t.x - 10 && y < t.y + t.h && y + h > t.y);
+        for (const [p, b] of Object.entries(blocks)) {
+          const r = b.r, L = b.key === 'L', cy = r.y + r.h / 2; let best = null;
+          for (let w = 400; w >= 90 && !best; w -= 10) {
+            const h = w * 1.4, ys = [];
+            for (let y = r.y - h * .35; y <= r.y + r.h - h * .65; y += 12) ys.push(y);
+            ys.sort((a, c) => Math.abs(a + h / 2 - cy) - Math.abs(c + h / 2 - cy));
+            for (let off = 0; off <= 420 && !best; off += 14) {
+              const x = L ? r.x + 196 + off : r.x + r.w - 196 - off - w;
+              for (const y of ys) if (free(x, y, w, h)) { best = {x, y, w, h}; break; }
+            }
+          }
+          if (best) { taken.push(best); z[p] = best; }
+        }
+        cache[ck] = z;
+      }
+      for (const [p, c] of Object.entries(cache[ck])) {
+        const b = blocks[p]; if (!b || c.w < b.card.w * 1.05) continue;
+        const r = b.r, L = b.key === 'L', ax = L ? r.x + 92 : r.x + r.w - 92, ay = r.y + r.h / 2 - 70, g = Math.min(mr, 20), cell = g * 2.3;
+        b.av = [ax, ay];
+        b.grave = [0, 1, 2, 3].map(k => [ax + (k % 2 - .5) * cell, Math.min(r.y + r.h - g * 1.2, ay + 104 + Math.floor(k / 2) * cell)]);
+        b.card = {x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, rot: b.card.rot};
+        const x1 = Math.min(r.x, c.x - 14), x2 = Math.max(r.x + r.w, c.x + c.w + 14), y1 = Math.min(r.y, c.y - 14), y2 = Math.max(r.y + r.h, c.y + c.h + 14);
+        b.hl = {x: x1, y: y1, w: x2 - x1, h: y2 - y1};
+      }
+    }
+    // every player's played card is the same size: the largest size that fits everyone's spot
+    {
+      const bl = Object.values(blocks), common = Math.min(...bl.map(b => b.card.w));
+      for (const b of bl) {
+        b.card.w = common;
+        if (b.hl) {
+          const c = {x: b.card.x - common / 2, y: b.card.y - common * .7, w: common, h: common * 1.4}, r = b.r;
+          const x1 = Math.min(r.x, c.x - 14), x2 = Math.max(r.x + r.w, c.x + c.w + 14), y1 = Math.min(r.y, c.y - 14), y2 = Math.max(r.y + r.h, c.y + c.h + 14);
+          b.hl = {x: x1, y: y1, w: x2 - x1, h: y2 - y1};
+        }
+      }
     }
     // the middle box for burned cards, the latest move and the score: only where there are no holes
     let f = 1e9;
@@ -1988,7 +2044,7 @@ function viewJk(v, gid) {
       <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9c48f"/><stop offset=".5" stop-color="#d9ab6c"/><stop offset="1" stop-color="#c8955a"/></linearGradient>
       <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".45"/></filter></defs>`;
     if (V && G.status === 'active' && V.turn != null && gm.blocks[V.turn]) {     // whose turn: their strip glows
-      const r = gm.blocks[V.turn].r;
+      const bk = gm.blocks[V.turn], r = bk.hl || bk.r;
       h += `<rect class="jglow" x="${r.x}" y="${r.y + 4}" width="${r.w}" height="${r.h - 8}" rx="24" fill="${C[V.turn]}" fill-opacity=".24" stroke="${C[V.turn]}" stroke-width="5"/>`;
     }
     h += '<g filter="url(#sh)">';
@@ -2452,8 +2508,8 @@ function viewJk(v, gid) {
   connect();
   const onResize = () => { if (G) { fit(); drawBoard(); drawOverlay(); } };
   window.addEventListener('resize', onResize);
-  ambient('jk');
-  cleanup = () => { closed = true; playTok++; ambient(null); const mp = document.querySelector('.mpop'); if (mp) mp.remove(); clearInterval(tick); window.removeEventListener('resize', onResize); document.body.classList.remove('jkplay'); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
+  ambient('jk'); themeAttach('jk');
+  cleanup = () => { closed = true; playTok++; ambient(null); themeDetach(); const mp = document.querySelector('.mpop'); if (mp) mp.remove(); clearInterval(tick); window.removeEventListener('resize', onResize); document.body.classList.remove('jkplay'); if (callState.on) leaveCall(); comms.cleanup(); if (ws) ws.close(); };
 }
 
 
@@ -2510,11 +2566,11 @@ function viewGame(v, gid) {
   let ZOOM = 1;
   try { ZOOM = Number(localStorage.getItem('chess.zoom')) || 1; } catch (e) { /* ignore */ }
   function layout() {
-    const wide = innerWidth > 980, top = ($('#top') && $('#top').offsetHeight) || 0;
+    const vw = document.documentElement.clientWidth || innerWidth, wide = vw > 980, top = ($('#top') && $('#top').offsetHeight) || 0;
     const bars = [$('#ptop'), $('#pbot'), $('#review')];
     if (wide) { const sb = $('#sidebars'); bars.forEach(b => sb.append(b)); }
     else { const bc = $('#bcol'); bc.prepend($('#ptop')); bc.append($('#bwrap')); bc.append($('#pbot')); bc.append($('#review')); }
-    let bw = wide ? Math.min(innerHeight - top - 40, innerWidth - 390 - 22 - 48) : Math.min(innerWidth - 28, innerHeight - top - 140);
+    let bw = wide ? Math.min(innerHeight - top - 40, vw - 390 - 22 - 48) : Math.min(vw - 28 - ($('#bwrap') && $('#bwrap').classList.contains('hasbar') ? 26 : 0), innerHeight - top - 140);
     bw = Math.max(260, Math.round(bw * ZOOM));
     $('#bcol').style.setProperty('--bw', bw + 'px');
   }
@@ -3436,8 +3492,8 @@ function viewGame(v, gid) {
     };
   }
 
-  cleanup = () => { route_redraw = () => {}; onSpeakMarks = null; window.removeEventListener('resize', layout); stopSpeech(); closed = true; finishAnims(); BFX.clear(); fireLoop(false); ambient(null); const mp = document.querySelector('.mpop'); if (mp) mp.remove(); if (mate) mate.timers.forEach(clearTimeout); const rn = document.querySelector('canvas.rain'); if (rn) rn.remove(); clearInterval(tick); clearInterval(awake); comms.cleanup(); document.removeEventListener('keydown', onKey); if (ws) ws.close(); };
-  ambient('chess');
+  cleanup = () => { route_redraw = () => {}; onSpeakMarks = null; window.removeEventListener('resize', layout); stopSpeech(); closed = true; finishAnims(); BFX.clear(); fireLoop(false); ambient(null); themeDetach(); const mp = document.querySelector('.mpop'); if (mp) mp.remove(); if (mate) mate.timers.forEach(clearTimeout); const rn = document.querySelector('canvas.rain'); if (rn) rn.remove(); clearInterval(tick); clearInterval(awake); comms.cleanup(); document.removeEventListener('keydown', onKey); if (ws) ws.close(); };
+  ambient('chess'); themeAttach('chess', {redraw: () => redrawBoard()});
   api('/api/games/' + gid).then(setState).catch(e => { $('#status').textContent = e.status === 404 ? 'This game does not exist.' : e.message; closed = true; });
   connect();
 }
