@@ -143,8 +143,12 @@ const FOREST = {
   front: [['ivy-climbing', 'growb', 'left:-4vw;bottom:-3vh;width:27vw'], ['branch-rising', 'growl', 'left:-3vw;bottom:-5vh;width:30vw'], ['fir-right', 'growr', 'right:-3vw;bottom:8vh;width:28vw'], ['twig-autumn', 'growt', 'right:-2vw;bottom:-3vh;width:19vw']],
   lt: 'rgba(255,214,110,.50)', dk: 'rgba(70,44,24,.40)',
 };
-const PIECE_SETS = {classic: 'Classic', animal: 'Animal heads'};
-const THEME_PIECES = {forest: 'animal'};      // a theme's own default piece set
+const PIECE_SETS = {classic: 'Classic', animal: 'Animal heads', rain: 'Aztec rain (jade and obsidian)', temple: 'Temple (marble and granite)'};
+const THEME_PIECES = {forest: 'animal', rain: 'rain', temple: 'temple'};
+// Temple: photo plates in a 2400x1500 space (= 2 x the 1200x750 particle space)
+const TEMPLE = {W: 2400, H: 1500, ring: 196 / 1672, frame: 1672 / 1280,
+  diyas: [[247.5, 523.3], [333.5, 528.1], [866, 528.1], [952.5, 523.3]],
+  bells: [[528, 129], [1743, 129], [330, 105], [1965, 105]]};      // a theme's own default piece set
 const ANIMAL_DARK = {b: 'Graphite', bz: 'Ebony and bronze', mh: 'Mahogany and gold'};
 const PIECE0 = new Map(); let PIECE_OBJ = null;
 const pieceObj = () => PIECE_OBJ || (typeof PIECE !== 'undefined' ? PIECE : null);
@@ -157,8 +161,8 @@ function pieceSet() { const id = themeId(); return THEME_SET.pieces === 'auto' ?
 function applyPieces() {
   const base = piece0(), obj = pieceObj(); if (!base) return;
   const set = TH.game ? pieceSet() : 'classic';
-  for (const k in base) obj[k] = set === 'animal' ? TH_DIR + 'pieces/animal/' + (k[0] === 'w' ? 'w' : THEME_SET.dark) + k[1] + '.webp' : base[k];
-  document.documentElement.classList.toggle('th-animal', set === 'animal');
+  for (const k in base) obj[k] = set === 'classic' || !PIECE_SETS[set] ? base[k] : TH_DIR + 'pieces/' + set + '/' + (k[0] === 'w' || set !== 'animal' ? k[0] : THEME_SET.dark) + k[1] + '.webp';
+  document.documentElement.classList.toggle('th-animal', set === 'animal'); document.documentElement.classList.toggle('th-sketch', set !== 'classic' && set !== 'animal');
 }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smallScreen = () => Math.min(innerWidth, innerHeight) < 560 || (navigator.connection && navigator.connection.saveData);
@@ -167,8 +171,8 @@ function thLayer(id, z) { let e = document.getElementById(id); if (!e) { e = doc
 function themeClear() {
   cancelAnimationFrame(TH.raf); TH.raf = 0; TH.P = [];
   ['th-bg', 'th-front', 'th-near'].forEach(id => { const e = document.getElementById(id); if (e) { e.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); e.remove(); } });
-  document.querySelectorAll('.th-slice').forEach(e => e.remove());
-  const r = document.documentElement; r.classList.remove('themed', 'th-slice-on', 'th-forest'); r.removeAttribute('data-theme');
+  document.querySelectorAll('.th-slice,.th-frame').forEach(e => e.remove());
+  const r = document.documentElement; r.classList.remove('themed', 'th-slice-on', 'th-forest', 'th-temple', 'th-stone'); TH.plate = null; TH.burst = []; TH.smoke = []; TH.dust = []; TH.birds = []; r.removeAttribute('data-theme');
   ['--panel', '--panel2', '--line', '--th-top', '--th-base', '--lt', '--dk', '--th-tex', '--th-texop', '--th-blend', '--th-frame'].forEach(v => r.style.removeProperty(v));
 }
 // one shared "slice" transform so drawings and particles line up like a background image
@@ -183,8 +187,9 @@ function themeBuild() {
   r.style.setProperty('--panel', site.panel); r.style.setProperty('--panel2', site.panel.replace(/[\d.]+\)$/, '.92)')); r.style.setProperty('--line', site.line);
   r.style.setProperty('--th-top', site.top); r.style.setProperty('--th-base', site.base);
   const bg = thLayer('th-bg', -2); bg.style.background = th.bg;
-  const forest = id === 'forest';
+  const forest = id === 'forest', temple = id === 'temple';
   if (forest) { r.classList.add('th-forest'); forestBuild(bg); }
+  else if (temple) { r.classList.add('th-temple'); templeBuild(bg); }
   else {
     gid = 0; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 1200 750'); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); svg.classList.add('th-svg');
     bg.append(svg); th.scene(svg); th.back(svg); (TH_FRONT[id] || th.front)(svg);
@@ -192,6 +197,7 @@ function themeBuild() {
   // board look
   if (THEME_SET.board === 'theme') {
     if (forest) { r.classList.add('th-slice-on'); r.style.setProperty('--lt', FOREST.lt); r.style.setProperty('--dk', FOREST.dk); }
+    else if (temple) r.classList.add('th-stone');
     else {
       r.style.setProperty('--lt', th.light); r.style.setProperty('--dk', th.dark);
       r.style.setProperty('--th-tex', th.tex); r.style.setProperty('--th-texop', th.texop); r.style.setProperty('--th-blend', th.blend || 'multiply');
@@ -203,17 +209,16 @@ function themeBuild() {
   const far = document.createElement('canvas'); far.className = 'th-canvas'; bg.append(far);
   const near = thLayer('th-near', 60); const nc = document.createElement('canvas'); nc.className = 'th-canvas'; near.append(nc);
   TH.cx = far.getContext('2d'); TH.cx2 = nc.getContext('2d'); TH.cv = [far, nc];
-  thResize(); thParticles(th.particles);
-  if (!reduced()) TH.raf = requestAnimationFrame(thTick);
+  thResize(); thParticles(temple ? 'petals' : th.particles); if (temple) templeExtras();
+  TH.raf = requestAnimationFrame(thTick); thParallax();
   TH.opts.redraw && TH.opts.redraw();
 }
 const TH_FRONT = {   // drop concept decorations that sat on the concept's fixed panels
   snow: s => { icicles(s, 0, 0, 1200); const g = el('g', {class: 'sway'}, s); el('path', {d: 'M1200 60 C 1120 90 1060 80 1000 120', stroke: '#4a3524', 'stroke-width': 6, fill: 'none'}, g); for (let i = 0; i < 22; i++) { const x = 1190 - i * 9, y = 64 + i * 2.5; el('line', {x1: x, y1: y, x2: x - 14, y2: y + 22, stroke: '#2f5a3c', 'stroke-width': 3}, g); el('line', {x1: x, y1: y, x2: x + 6, y2: y + 24, stroke: '#2f5a3c', 'stroke-width': 3}, g); } },
-  temple: s => { lotus(s, 120, 720, 40); lotus(s, 1080, 720, 46); },
   ocean: s => { shell(s, 90, 700, 1, -20); shell(s, 1150, 690, .8, 15); star(s, 1060, 720, 26, 12); star(s, 40, 640, 22, -20, '#f2a03d'); },
 };
 function forestBuild(bg) {
-  const useVideo = THEME_SET.video && !smallScreen() && !reduced();
+  const useVideo = THEME_SET.video && !smallScreen();
   const wrap = document.createElement('div'); wrap.className = 'th-vid'; bg.append(wrap);
   const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; wrap.append(v); return v; };
   const A = mk(), B = mk(); B.style.opacity = 0; TH.vids = [A, B]; TH.front = 0; TH.vi = 0; TH.vq = FOREST.videos;
@@ -225,6 +230,28 @@ function forestBuild(bg) {
   FOREST.back.forEach(([f, c, st]) => { const i = new Image(); i.src = TH_DIR + 'forest/cut/' + f + '.webp'; i.alt = ''; i.className = c; i.style.cssText = st; back.append(i); });
   const front = thLayer('th-front', 50); front.classList.add('th-cuts');
   FOREST.front.forEach(([f, c, st]) => { const i = new Image(); i.src = TH_DIR + 'forest/cut/' + f + '.webp'; i.alt = ''; i.className = c; i.style.cssText = st; front.append(i); });
+}
+function templeBuild(bg) {
+  const pl = document.createElement('div'); pl.className = 'th-plate'; bg.append(pl); TH.plate = pl;
+  const img = (f, cls, st, par = pl) => { const i = new Image(); i.src = TH_DIR + 'temple/' + f; i.alt = ''; i.decoding = 'async'; if (cls) i.className = cls; if (st) i.style.cssText = st; par.append(i); return i; };
+  TH.far = img('far.webp', 'tp-far'); TH.mid = img('mid.webp', 'tp-mid');
+  const rays = document.createElement('div'); rays.className = 'tp-rays'; rays.innerHTML = '<i></i><i></i><i></i><i></i>'; pl.append(rays);
+  TH.top = document.createElement('div'); TH.top.className = 'tp-top'; pl.append(TH.top);
+  TH.bells = TEMPLE.bells.map(([x, w], i) => img('bell' + i + '.webp', 'tp-bell', `left:${x}px;width:${w}px;animation-delay:${-i * 1.7}s;animation-duration:${3.4 + i * .5}s`, TH.top));
+  img('garland.webp', 'tp-gar', '', TH.top);
+  const front = thLayer('th-front', 50); front.classList.add('tp-front');
+  ['l', 'r'].forEach(sd => img('pillar.webp', 'tp-pillar tp-' + sd, '', front));
+}
+// carved frame around the board: a 9-slice border image, thinner when there is little room
+function templeFrame() {
+  const st = document.querySelector('.bstage'), b = document.getElementById('board'); if (!st || !b) return;
+  let f = st.querySelector('.th-frame'); if (!f) { f = document.createElement('div'); f.className = 'th-frame'; st.prepend(f); }
+  const bw = b.offsetWidth, R = b.getBoundingClientRect(), room = Math.min(R.left, innerWidth - R.right);
+  const side = document.querySelector('.side, aside'), SR = side && side.getBoundingClientRect(), gapR = SR && SR.left > R.right ? SR.left - R.right : room;
+  const fw = Math.max(10, Math.min(bw * .085, room - 4, gapR + 30));
+  f.style.cssText = `left:${b.offsetLeft - fw}px;top:${b.offsetTop - fw}px;width:${bw + 2 * fw}px;height:${b.offsetHeight + 2 * fw}px;border-width:${fw}px`;
+  if (!TH.ro && window.ResizeObserver) { TH.ro = new ResizeObserver(() => { if (document.documentElement.classList.contains('th-stone')) templeFrame(); }); }
+  if (TH.ro && TH.roEl !== b) { TH.ro.disconnect(); TH.ro.observe(b); TH.roEl = b; }
 }
 // crossfade to the next clip near the end of a loop, after at least 12 s
 function thArm(v) {
@@ -239,8 +266,9 @@ function thArm(v) {
 }
 // put the log slice under the board (Forest) and tag the board for the theme look
 function themeBoard() {
-  document.querySelectorAll('.th-slice').forEach(e => e.remove());
+  document.querySelectorAll('.th-slice,.th-frame').forEach(e => e.remove());
   const stage = document.querySelector('.bstage');
+  if (stage && document.documentElement.classList.contains('th-stone')) { templeFrame(); return; }
   if (!stage || !document.documentElement.classList.contains('th-slice-on')) return;
   const i = new Image(); i.src = TH_DIR + 'forest/cut/slice2-moss.webp'; i.alt = ''; i.className = 'th-slice'; stage.prepend(i);
 }
@@ -249,20 +277,30 @@ function placeFront() {
   const m = document.querySelector('main'), r = m && m.getBoundingClientRect();
   const margin = r ? Math.min(r.left, innerWidth - r.right) : 0, over = margin >= 150 && innerWidth >= 1200;
   f.style.zIndex = over ? 50 : -1;
+  if (f.classList.contains('tp-front')) {
+    const ph = innerHeight * 1.1, pw = ph * 754 / 1912, show = over ? Math.min(pw * .8, margin + 24) : Math.min(pw * .5, innerWidth * .14);
+    f.querySelectorAll('img').forEach(i => { i.style.height = ph + 'px'; i.style[i.classList.contains('tp-l') ? 'left' : 'right'] = (show - pw) + 'px'; });
+    return;
+  }
   f.querySelectorAll('img').forEach(i => { i.style.maxWidth = over ? (margin + 24) + 'px' : ''; });
 }
 function thResize() {
   if (!TH.cv) return; const dpr = Math.min(2, devicePixelRatio || 1);
   TH.cv.forEach(c => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; });
   TH.fit = sliceFit(); TH.dpr = dpr; placeFront();
+  if (TH.plate) { const sc = TH.fit.s * 1.08; TH.fit = {s: sc, x: (innerWidth - 1200 * sc) / 2, y: (innerHeight - 750 * sc) / 2}; }
+  if (TH.plate) { const k = TH.fit.s / 2; TH.plate.style.transform = `translate(${TH.fit.x}px,${TH.fit.y}px) scale(${k})`; }
+  if (document.documentElement.classList.contains('th-stone')) templeFrame();
 }
 // ---- particles (virtual 1200x750 space, drawn with the slice transform)
 const LEAF_IMG = [0, 1, 2, 3, 4, 5].map(i => { const im = new Image(); im.src = TH_DIR + 'forest/cut/leaf-' + i + '.png'; return im; });
-const TH_COUNT = {leaves: 70, rain: 240, storm: 380, embers: 90, snow: 200, drops: 14, shimmer: 26, smoke: 70, mist: 50, fireflies: 45};
+const PETAL_IMG = [0, 1, 2, 3, 4, 5, 6].map(i => { const im = new Image(); im.src = TH_DIR + 'temple/petal-' + i + '.png'; return im; });
+const TH_COUNT = {petals: 55, leaves: 70, rain: 240, storm: 380, embers: 90, snow: 200, drops: 14, shimmer: 26, smoke: 70, mist: 50, fireflies: 45};
 function thSpawn(m, init) {
   const W = 1200, H = 750, y = init ? Math.random() * H : -20, d = Math.random() ** 1.8;
   switch (m) {
     case 'leaves': return {k: Math.random() * 6 | 0, x: Math.random() * W - 60, y, vx: .2 + d * .9 + Math.random() * .3, vy: .45 + d * 1.3 + Math.random() * .4, r: Math.random() * 6, vr: (Math.random() - .5) * (.03 + d * .06), s: 5 + d * 17, a: .55 + d * .45, near: d > .5, ph: Math.random() * 6};
+    case 'petals': return {k: Math.random() < .15 ? -1 : Math.random() * 7 | 0, x: Math.random() * W - 40, y, vx: .1 + Math.random() * .35 + d * .3, vy: .35 + d * .8 + Math.random() * .25, r: Math.random() * 6, vr: (Math.random() - .5) * (.03 + d * .05), s: 4 + d * 9, a: .75 + d * .25, near: d > .55, ph: Math.random() * 6, land: 540 + Math.random() * 205, st: 0};
     case 'snow': return {x: Math.random() * W, y, vx: (Math.random() - .5) * .4, vy: .5 + d * 1.6, s: 1.2 + d * 4, near: d > .6, ph: Math.random() * 6};
     case 'embers': return {x: 200 + Math.random() * 800, y: init ? Math.random() * H : H + 10, vx: (Math.random() - .5) * .6, vy: -(.8 + Math.random() * 1.6), s: 1 + d * 3, near: d > .6, life: 0, max: 200 + Math.random() * 200, ph: Math.random() * 6};
     case 'rain': return {x: Math.random() * W, y, vx: -1, vy: 14 + Math.random() * 6, l: 14 + Math.random() * 10};
@@ -291,6 +329,11 @@ function thTick(t) {
         const im = LEAF_IMG[p.k]; if (im.complete && im.naturalWidth) { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(Math.cos(p.ph * 1.3), 1); cx.globalAlpha = p.a * fade; const w = p.s * 3.2, h = w * im.naturalHeight / im.naturalWidth; cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore(); }
         if (p.y > 780 || p.x > 1280) P[i] = thSpawn(mode); break;
       }
+      case 'petals': {
+        if (p.st > 0) p.st--; else { p.ph += .025; p.x += p.vx + Math.sin(p.ph) * .7; p.y += p.vy; p.r += p.vr; if (!p.near && p.y >= p.land && !onB(p)) p.st = 900; }
+        drawPetal(cx, p, p.a * fade * (p.st > 0 ? Math.min(1, p.st / 180) : 1), p.st > 0);
+        if (p.st === 1 || (!p.st && (p.y > 780 || p.x > 1260))) P[i] = thSpawn(mode); break;
+      }
       case 'snow': p.ph += .02; p.x += p.vx + Math.sin(p.ph) * .5; p.y += p.vy; cx.globalAlpha = fade; cx.fillStyle = 'rgba(255,255,255,.92)'; cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 6.3); cx.fill(); cx.globalAlpha = 1; if (p.y > 770) P[i] = thSpawn(mode); break;
       case 'embers': { p.ph += .05; p.x += p.vx + Math.sin(p.ph) * .5; p.y += p.vy; p.life++; const a = Math.max(0, 1 - p.life / p.max) * fade; cx.fillStyle = `rgba(255,${150 + Math.random() * 80 | 0},60,${a})`; cx.shadowColor = '#ff7a2f'; cx.shadowBlur = 8; cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 6.3); cx.fill(); cx.shadowBlur = 0; if (p.life > p.max || p.y < -10) P[i] = thSpawn(mode); break; }
       case 'rain': case 'storm': p.x += p.vx; p.y += p.vy; cx.strokeStyle = mode === 'rain' ? 'rgba(210,230,245,.45)' : 'rgba(190,190,230,.5)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x + p.vx * 1.2, p.y + p.l); cx.stroke(); if (p.y > 760) P[i] = thSpawn(mode); break;
@@ -303,17 +346,84 @@ function thTick(t) {
   }
   const cx = TH.cx;
   if (mode === 'fireflies') for (let i = 0; i < 40; i++) { const x = (i * 277) % 1200, y = (i * 131) % 260; cx.fillStyle = `rgba(255,255,255,${.4 + .4 * Math.sin(t / 600 + i)})`; cx.fillRect(x, y, 1.6, 1.6); }
-  if (mode === 'storm') { if (Math.random() < .004) TH.flash = 1; if (TH.flash > 0) { cx.fillStyle = `rgba(220,220,255,${TH.flash * .45})`; cx.fillRect(-2000, -2000, 6000, 6000); TH.flash -= .06; } }
+  if (TH.id === 'temple' && TH.plate) templeTick(t);
+  if (mode === 'storm' && !reduced()) { if (Math.random() < .004) TH.flash = 1; if (TH.flash > 0) { cx.fillStyle = `rgba(220,220,255,${TH.flash * .45})`; cx.fillRect(-2000, -2000, 6000, 6000); TH.flash -= .06; } }
 }
-// gentle depth: layers drift a little with the mouse
-addEventListener('pointermove', e => {
-  if (!document.documentElement.classList.contains('themed') || reduced()) return;
-  const dx = e.clientX / innerWidth - .5, dy = e.clientY / innerHeight - .5;
+// gentle depth: layers drift with the mouse, and the scene scrolls slower than the page
+const PX = {dx: 0, dy: 0};
+function thParallax() {
+  if (!document.documentElement.classList.contains('themed')) return;
+  const red = reduced(), dx = red ? 0 : PX.dx, dy = red ? 0 : PX.dy, sy = red ? 0 : scrollY;
   const v = document.querySelector('#th-bg .th-vid'), b = document.querySelector('#th-bg .th-back'), f = document.getElementById('th-front');
   if (v) v.style.transform = `scale(1.06) translate(${-dx * 10}px,${-dy * 6}px)`;
   if (b) b.style.transform = `translate(${-dx * 16}px,${-dy * 8}px)`;
-  if (f) f.style.transform = `translate(${-dx * 28}px,${-dy * 14}px)`;
-}, {passive: true});
+  if (f) f.style.transform = `translate(${-dx * 28}px,${-dy * 14 - Math.min(sy * .1, 60)}px)`;
+  if (TH.plate && TH.fit) {
+    const k = 2 / TH.fit.s, cap = innerHeight * .035, mx = -dx * 14, my = -dy * 7 - Math.min(sy * .05, cap);
+    TH.far.style.transform = `translate(${-dx * 6 * k}px,${(-dy * 3 - Math.min(sy * .02, cap)) * k}px)`;
+    TH.mid.style.transform = `translate(${mx * k}px,${my * k}px)`;
+    TH.top.style.transform = `translate(${-dx * 20 * k}px,${(-dy * 10 - Math.min(sy * .08, cap)) * k}px)`;
+    if (TH.cv) TH.cv[0].style.transform = `translate(${mx}px,${my}px)`;
+  }
+}
+addEventListener('pointermove', e => { PX.dx = e.clientX / innerWidth - .5; PX.dy = e.clientY / innerHeight - .5; thParallax(); }, {passive: true});
+addEventListener('scroll', thParallax, {passive: true});
+// ---- Temple: petals, diya glow, incense, dust in the sun rays, birds, bursts, bells
+function drawPetal(cx, p, al, flat) {
+  cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(flat ? 1 : Math.cos(p.ph * 1.3), flat ? .5 : 1); cx.globalAlpha = al; const w = p.s * 2.6;
+  if (p.k < 0) { const g = cx.createRadialGradient(0, 0, 0, 0, 0, w * .5); g.addColorStop(0, '#fffdf4'); g.addColorStop(1, '#e6dec6'); cx.fillStyle = g; cx.beginPath(); cx.ellipse(0, 0, w * .5, w * .22, 0, 0, 6.3); cx.fill(); }
+  else { const im = PETAL_IMG[p.k]; if (im.complete && im.naturalWidth) { const h = w * im.naturalHeight / im.naturalWidth; cx.drawImage(im, -w / 2, -h / 2, w, h); } }
+  cx.restore();
+}
+function templeExtras() {
+  TH.smoke = []; TH.birds = []; TH.burst = []; TH.nextBirds = performance.now() + 15000 + Math.random() * 15000;
+  TH.dust = Array.from({length: smallScreen() ? 14 : 34}, () => ({x: 80 + Math.random() * 600, y: Math.random() * 500, vx: .08 + Math.random() * .12, vy: .05 + Math.random() * .1, s: .8 + Math.random() * 1.4, ph: Math.random() * 6}));
+}
+function templeTick(t) {
+  const cx = TH.cx, cx2 = TH.cx2, red = reduced();
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  TEMPLE.diyas.forEach(([x, y], i) => {
+    const f = .78 + .15 * Math.sin(t / 90 + i * 2) + .07 * Math.sin(t / 37 + i * 5), r = 36 * f, g = cx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,196,100,${.5 * f})`); g.addColorStop(.45, `rgba(255,140,40,${.18 * f})`); g.addColorStop(1, 'rgba(255,120,30,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill();
+  });
+  cx.restore();
+  if (!smallScreen()) {
+    if (TH.smoke.length < 70 && Math.random() < .3) { const [x, y] = TEMPLE.diyas[Math.random() * 4 | 0]; TH.smoke.push({x: x + 4, y: y - 8, vy: -(.22 + Math.random() * .18), s: 1.4, life: 0, max: 380 + Math.random() * 220, ph: Math.random() * 6}); }
+    for (let i = TH.smoke.length - 1; i >= 0; i--) { const q = TH.smoke[i]; q.life++; q.ph += .015; q.y += q.vy; q.x += Math.sin(q.ph) * .35 + .07; q.s += .035; cx.fillStyle = `rgba(250,244,232,${.09 * Math.sin(Math.PI * q.life / q.max)})`; cx.beginPath(); cx.arc(q.x, q.y, q.s, 0, 6.3); cx.fill(); if (q.life > q.max) TH.smoke.splice(i, 1); }
+  }
+  TH.dust.forEach(m => { m.ph += .01; m.x += m.vx + Math.sin(m.ph) * .15; m.y += m.vy; if (m.y > 520 || m.x > 760) { m.x = 60 + Math.random() * 480; m.y = -10 + Math.random() * 80; } cx.fillStyle = `rgba(255,236,190,${.2 + .35 * Math.abs(Math.sin(m.ph * 3))})`; cx.fillRect(m.x, m.y, m.s, m.s); });
+  if (!red) {
+    if (t > TH.nextBirds) { const n = 5 + Math.random() * 5 | 0, y = 45 + Math.random() * 90, dir = Math.random() < .5 ? 1 : -1; for (let i = 0; i < n; i++) TH.birds.push({x: dir > 0 ? -30 - i * 16 - Math.random() * 18 : 1230 + i * 16 + Math.random() * 18, y: y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6 + Math.random() * 5, v: dir * (1.05 + Math.random() * .2), ph: Math.random() * 6, s: 5 + Math.random() * 3}); TH.nextBirds = t + 45000 + Math.random() * 35000; }
+    cx.strokeStyle = 'rgba(70,40,30,.55)'; cx.lineWidth = 1.4;
+    for (let i = TH.birds.length - 1; i >= 0; i--) { const b = TH.birds[i]; b.x += b.v; b.ph += .25; const w = Math.sin(b.ph) * b.s * .6; cx.beginPath(); cx.moveTo(b.x - b.s, b.y - w); cx.quadraticCurveTo(b.x - b.s * .4, b.y - w * .2, b.x, b.y); cx.quadraticCurveTo(b.x + b.s * .4, b.y - w * .2, b.x + b.s, b.y - w); cx.stroke(); if (b.x < -80 || b.x > 1280) TH.birds.splice(i, 1); }
+  }
+  for (let i = TH.burst.length - 1; i >= 0; i--) {
+    const p = TH.burst[i]; p.life--; p.r += p.vr;
+    if (p.fall) { p.ph += .03; p.x += p.vx + Math.sin(p.ph) * .7; p.y += p.vy; } else { p.vy += .05; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.ph += .05; }
+    drawPetal(cx2, p, Math.min(1, p.life / 40), false); if (p.life <= 0 || p.y > 790) TH.burst.splice(i, 1);
+  }
+}
+function templeBell(big) {
+  if (typeof FX === 'undefined' || !FX.sound || typeof sfxCtx !== 'function') return;
+  const a = sfxCtx(); if (!a || !SFX.master) return; const t = a.currentTime, f = big ? 660 : 990, v = big ? .1 : .035, d = big ? 3 : 1.6;
+  [[1, 1], [2.01, .5], [2.76, .32], [5.4, .14]].forEach(([m, g]) => { const o = a.createOscillator(), gn = a.createGain(); o.frequency.value = f * m; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v * g, t + .006); gn.gain.exponentialRampToValueAtTime(.0001, t + d / Math.pow(m, .4)); o.connect(gn).connect(SFX.master); o.start(t); o.stop(t + d + .1); });
+}
+function themeMove(o = {}) {
+  if (TH.id !== 'temple' || !TH.plate) return;
+  const big = !!(o.cap || o.check); templeBell(big);
+  (TH.bells || []).forEach((b, i) => { if (big || i < 2) { b.classList.remove('tp-ring'); void b.offsetWidth; b.classList.add('tp-ring'); } });
+  if (o.cap && !reduced() && TH.fit) {
+    const bd = document.getElementById('board'); if (!bd) return; const R = bd.getBoundingClientRect(), {s, x: ox, y: oy} = TH.fit;
+    const X = (R.left + (o.col + .5) * R.width / 8 - ox) / s, Y = (R.top + (o.row + .5) * R.height / 8 - oy) / s;
+    for (let i = 0; i < 12; i++) TH.burst.push({k: Math.random() * 7 | 0, x: X, y: Y, vx: (Math.random() - .5) * 3, vy: -1 - Math.random() * 2.2, r: Math.random() * 6, vr: (Math.random() - .5) * .2, s: 4 + Math.random() * 5, ph: Math.random() * 6, life: 90 + Math.random() * 40});
+  }
+}
+function themeGameEnd() {
+  if (TH.id !== 'temple' || !TH.plate) return;
+  if (!reduced()) for (let i = 0; i < 140; i++) TH.burst.push({fall: 1, k: Math.random() < .15 ? -1 : Math.random() * 7 | 0, x: Math.random() * 1200, y: -20 - Math.random() * 500, vx: (Math.random() - .5) * .8, vy: .7 + Math.random() * 1.1, r: Math.random() * 6, vr: (Math.random() - .5) * .08, s: 5 + Math.random() * 8, ph: Math.random() * 6, life: 700});
+  templeBell(true); (TH.bells || []).forEach(b => { b.classList.remove('tp-ring'); void b.offsetWidth; b.classList.add('tp-ring'); });
+  const st = document.querySelector('.bstage'); if (st) { st.classList.add('th-reveal'); setTimeout(() => st.classList.remove('th-reveal'), 4500); }
+}
 addEventListener('resize', () => { if (TH.cv) thResize(); });
 document.addEventListener('visibilitychange', () => { (TH.vids || []).forEach((v, i) => { if (document.hidden) v.pause(); else if (i === TH.front && v.src) v.play().catch(() => {}); }); });
 
@@ -341,6 +451,6 @@ function themePanel(game) {
   return el2;
 }
 
-(() => { const st = document.createElement('style'); st.textContent = '@keyframes flick{0%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.12) translateY(-2px)}100%{transform:scaleY(.94) translateY(1px)}}\n.flk{transform-box:fill-box;transform-origin:50% 100%;animation:flick .35s ease-in-out infinite alternate}\n@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}\n.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 3s ease-in-out infinite alternate}\n@keyframes swayb{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}\n.swayb{transform-box:fill-box;transform-origin:50% 100%;animation:swayb 2.6s ease-in-out infinite alternate}\n@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-1200px)}}\n.roll{animation:drift 18s linear infinite}.roll2{animation:drift 11s linear infinite reverse}.roll3{animation:drift 26s linear infinite}\n@keyframes cloudmove{from{transform:translateX(-200px)}to{transform:translateX(200px)}}\n.cmove{animation:cloudmove 22s ease-in-out infinite alternate}\n@keyframes raysh{0%,100%{opacity:.04}50%{opacity:.12}}.rays polygon{animation:raysh 5s ease-in-out infinite}\n@keyframes glow{0%,100%{opacity:.45}50%{opacity:.7}}.glow{animation:glow 6s ease-in-out infinite}\n@keyframes flut{0%,100%{transform:skewY(0)}50%{transform:skewY(8deg)}}.flut{transform-box:fill-box;transform-origin:0 0;animation:flut 1.6s ease-in-out infinite}\n@keyframes slide{0%{transform:translateY(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(140px);opacity:0}}\n.slidedrop{animation:slide 5s ease-in infinite}\n\nhtml.themed{background:var(--th-base)}html.themed body{background:transparent}\n.th-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden}\n.th-svg,.th-canvas{position:absolute;inset:0;width:100%;height:100%}\n.th-vid{position:absolute;inset:-3%;transition:transform .6s ease-out}\n.th-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.4s}\n.th-dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(10,18,8,.28),rgba(10,18,8,.62))}\n.th-cuts img{position:absolute;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}\n.th-back{position:absolute;inset:0;transition:transform .6s ease-out}.th-back img{filter:blur(1.2px) brightness(.72)}\n#th-front{transition:transform .6s ease-out}\n\n@media(max-width:700px){#th-front,.th-back{opacity:.7}}\n@keyframes swl{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}.swl{transform-origin:0 100%;animation:swl 7s ease-in-out infinite alternate}\n@keyframes swr{from{transform:rotate(.8deg)}to{transform:rotate(-.8deg)}}.swr{transform-origin:100% 60%;animation:swr 8s ease-in-out infinite alternate}\n@keyframes growl{from{transform:rotate(-2deg)}to{transform:rotate(1.5deg)}}.growl{transform-origin:0 100%;animation:growl 4.5s ease-in-out infinite alternate}\n@keyframes growr{from{transform:rotate(1.5deg)}to{transform:rotate(-2deg)}}.growr{transform-origin:100% 50%;animation:growr 5.5s ease-in-out infinite alternate}\n@keyframes growt{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}.growt{transform-origin:25% 100%;animation:growt 4s ease-in-out infinite alternate}.growb{transform-origin:40% 100%;animation:growt 5s ease-in-out infinite alternate}\n@media (prefers-reduced-motion:reduce){.flk,.sway,.swayb,.roll,.roll2,.roll3,.cmove,.glow,.flut,.slidedrop,.swl,.swr,.growl,.growr,.growt,.growb,.rays polygon{animation:none}}\nhtml.themed .top{background:var(--th-top);backdrop-filter:blur(6px)}\nhtml.themed .status{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}\nhtml.themed #board{box-shadow:0 0 0 6px var(--th-frame,#3a2818),0 18px 40px #0009}\nhtml.themed #board::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--th-tex,none);opacity:var(--th-texop,0);mix-blend-mode:var(--th-blend,normal);border-radius:inherit}\nhtml.th-slice-on,html.th-slice-on body{overflow-x:clip}\nhtml.th-slice-on .bstage{overflow:visible}\n.th-slice{position:absolute;left:50%;top:50%;width:184%;max-width:none;transform:translate(-50.55%,-49.1%);z-index:-1;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.6))}\nhtml.th-slice-on #board{box-shadow:none;border-radius:0;background:transparent}\nhtml.th-slice-on #board::before{display:none}\nhtml.th-slice-on .sq .co,html.th-slice-on .sq .cr{color:rgba(255,246,226,.92)!important;text-shadow:0 1px 2px #000b}\nhtml.th-slice-on .pbar,html.th-slice-on .side,html.th-slice-on .review,html.th-slice-on .evbar,html.th-slice-on .card,html.th-slice-on aside{position:relative;z-index:2}\nhtml.th-animal #board{overflow:visible}\nhtml.th-animal .sq img{filter:drop-shadow(1px 3px 2px #0007)}\nhtml.th-animal .sq img[src$="b.webp"]{left:-16%;width:132%;max-width:none}\nhtml.th-animal .sq .pc[src$="b.webp"]{width:122%;max-width:none}\n.tpanel{display:grid;gap:8px;border-top:1px solid #4a3626;padding-top:10px;margin-top:4px}.tpanel .ttl{font-size:13px;color:#f6c21c}\n.tpanel select{background:#1d130c;border:1px solid #4a3626;border-radius:8px;padding:5px 6px;color:inherit}\n.tpanel input[type=checkbox]{accent-color:#3fd57a;width:18px;height:18px}\n'; document.head.append(st); })();
-Object.assign(window, {themeAttach, themeDetach, themeChanged, themeRefreshBoard, themePanel});
+(() => { const st = document.createElement('style'); st.textContent = '@keyframes flick{0%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.12) translateY(-2px)}100%{transform:scaleY(.94) translateY(1px)}}\n.flk{transform-box:fill-box;transform-origin:50% 100%;animation:flick .35s ease-in-out infinite alternate}\n@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}\n.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 3s ease-in-out infinite alternate}\n@keyframes swayb{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}\n.swayb{transform-box:fill-box;transform-origin:50% 100%;animation:swayb 2.6s ease-in-out infinite alternate}\n@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-1200px)}}\n.roll{animation:drift 18s linear infinite}.roll2{animation:drift 11s linear infinite reverse}.roll3{animation:drift 26s linear infinite}\n@keyframes cloudmove{from{transform:translateX(-200px)}to{transform:translateX(200px)}}\n.cmove{animation:cloudmove 22s ease-in-out infinite alternate}\n@keyframes raysh{0%,100%{opacity:.04}50%{opacity:.12}}.rays polygon{animation:raysh 5s ease-in-out infinite}\n@keyframes glow{0%,100%{opacity:.45}50%{opacity:.7}}.glow{animation:glow 6s ease-in-out infinite}\n@keyframes flut{0%,100%{transform:skewY(0)}50%{transform:skewY(8deg)}}.flut{transform-box:fill-box;transform-origin:0 0;animation:flut 1.6s ease-in-out infinite}\n@keyframes slide{0%{transform:translateY(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(140px);opacity:0}}\n.slidedrop{animation:slide 5s ease-in infinite}\n\nhtml.themed{background:var(--th-base)}html.themed body{background:transparent}\n.th-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden}\n.th-svg,.th-canvas{position:absolute;inset:0;width:100%;height:100%}\n.th-vid{position:absolute;inset:-3%;transition:transform .6s ease-out}\n.th-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.4s}\n.th-dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(10,18,8,.28),rgba(10,18,8,.62))}\n.th-cuts img{position:absolute;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}\n.th-back{position:absolute;inset:0;transition:transform .6s ease-out}.th-back img{filter:blur(1.2px) brightness(.72)}\n#th-front{transition:transform .6s ease-out}\n\n@media(max-width:700px){#th-front,.th-back{opacity:.7}}\n@keyframes swl{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}.swl{transform-origin:0 100%;animation:swl 7s ease-in-out infinite alternate}\n@keyframes swr{from{transform:rotate(.8deg)}to{transform:rotate(-.8deg)}}.swr{transform-origin:100% 60%;animation:swr 8s ease-in-out infinite alternate}\n@keyframes growl{from{transform:rotate(-2deg)}to{transform:rotate(1.5deg)}}.growl{transform-origin:0 100%;animation:growl 4.5s ease-in-out infinite alternate}\n@keyframes growr{from{transform:rotate(1.5deg)}to{transform:rotate(-2deg)}}.growr{transform-origin:100% 50%;animation:growr 5.5s ease-in-out infinite alternate}\n@keyframes growt{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}.growt{transform-origin:25% 100%;animation:growt 4s ease-in-out infinite alternate}.growb{transform-origin:40% 100%;animation:growt 5s ease-in-out infinite alternate}\n@media (prefers-reduced-motion:reduce){.flk,.sway,.swayb,.roll,.roll2,.roll3,.cmove,.glow,.flut,.slidedrop,.swl,.swr,.growl,.growr,.growt,.growb,.rays polygon{animation:none}}\nhtml.themed .top{background:var(--th-top);backdrop-filter:blur(6px);position:relative;z-index:55}\nhtml.themed .status{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}\nhtml.themed #board{box-shadow:0 0 0 6px var(--th-frame,#3a2818),0 18px 40px #0009}\nhtml.themed #board::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--th-tex,none);opacity:var(--th-texop,0);mix-blend-mode:var(--th-blend,normal);border-radius:inherit}\nhtml.th-slice-on,html.th-slice-on body{overflow-x:clip}\nhtml.th-slice-on .bstage{overflow:visible}\n.th-slice{position:absolute;left:50%;top:50%;width:184%;max-width:none;transform:translate(-50.55%,-49.1%);z-index:-1;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.6))}\nhtml.th-slice-on #board{box-shadow:none;border-radius:0;background:transparent}\nhtml.th-slice-on #board::before{display:none}\nhtml.th-slice-on .sq .co,html.th-slice-on .sq .cr{color:rgba(255,246,226,.92)!important;text-shadow:0 1px 2px #000b}\nhtml.th-slice-on .pbar,html.th-slice-on .side,html.th-slice-on .review,html.th-slice-on .evbar,html.th-slice-on .card,html.th-slice-on aside{position:relative;z-index:2}\nhtml.th-animal #board{overflow:visible}\nhtml.th-animal .sq img,html.th-sketch .sq img{filter:drop-shadow(1px 3px 2px #0007)}\nhtml.th-animal .sq img[src$="b.webp"]{left:-16%;width:132%;max-width:none}\nhtml.th-animal .sq .pc[src$="b.webp"]{width:122%;max-width:none}\n.tpanel{display:grid;gap:8px;border-top:1px solid #4a3626;padding-top:10px;margin-top:4px}.tpanel .ttl{font-size:13px;color:#f6c21c}\n.tpanel select{background:#1d130c;border:1px solid #4a3626;border-radius:8px;padding:5px 6px;color:inherit}\n.tpanel input[type=checkbox]{accent-color:#3fd57a;width:18px;height:18px}\n\n.th-plate{position:absolute;left:0;top:0;width:2400px;height:1500px;transform-origin:0 0}.th-plate>img,.tp-top{position:absolute;left:0;top:0;width:2400px;height:1500px;max-width:none}\n.tp-bell{position:absolute;top:-6px;height:auto;max-width:none;transform-origin:50% 0;animation:tpsw 3.6s ease-in-out infinite alternate}@keyframes tpsw{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}\n.tp-bell.tp-ring{animation:tpring 1.8s ease-out,tpsw 3.6s ease-in-out 1.8s infinite alternate}@keyframes tpring{0%{transform:rotate(0)}12%{transform:rotate(7deg)}32%{transform:rotate(-5deg)}52%{transform:rotate(3deg)}74%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}\n.tp-gar{position:absolute;left:0;top:-14px;width:2400px;height:auto;max-width:none}\n.tp-rays{position:absolute;left:-120px;top:-260px;width:1600px;height:1500px;mix-blend-mode:screen;pointer-events:none;transform:rotate(-26deg);transform-origin:0 0}.tp-rays i{position:absolute;top:0;height:100%;background:linear-gradient(180deg,rgba(255,228,165,.42),rgba(255,210,140,.14) 55%,transparent);filter:blur(22px);animation:tpray 11s ease-in-out infinite alternate}.tp-rays i:nth-child(1){left:420px;width:140px}.tp-rays i:nth-child(2){left:640px;width:70px;animation-delay:-4s}.tp-rays i:nth-child(3){left:800px;width:190px;animation-delay:-7s}.tp-rays i:nth-child(4){left:1100px;width:90px;animation-delay:-2s}@keyframes tpray{from{opacity:.3}to{opacity:1}}\n.tp-front img{position:absolute;bottom:-3vh;width:auto;max-width:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}.tp-front .tp-r{transform:scaleX(-1)}\nhtml.th-stone,html.th-stone body{overflow-x:clip}html.th-stone .bstage{overflow:visible}\nhtml.th-stone #board{background:url(/static/theme/temple/board.webp) center/100% 100%;box-shadow:0 0 0 1px #3a1c14,0 14px 30px #0009;border-radius:0;z-index:1}html.th-stone #board::before{display:none}\nhtml.th-stone .sq.l,html.th-stone .sq.d{background-color:transparent}html.th-stone .sq .co,html.th-stone .sq .cr{color:rgba(255,246,226,.95)!important;text-shadow:0 1px 2px #000c}\n.th-frame{position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;border-style:solid;border-color:transparent;border-image:url(/static/theme/temple/frame.webp) 196 stretch;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}\nhtml.th-stone #board,html.th-stone .th-frame{transition:transform 1.2s ease,opacity 1.2s ease}.bstage.th-reveal #board,.bstage.th-reveal .th-frame{transform:translateY(5%) scale(.9);opacity:.1}\n@media (prefers-reduced-motion:reduce){.bstage.th-reveal #board,.bstage.th-reveal .th-frame{transform:none}}\nhtml.th-stone .pbar,html.th-stone .side,html.th-stone .review,html.th-stone .evbar,html.th-stone .card,html.th-stone aside{position:relative;z-index:2}'; document.head.append(st); })();
+Object.assign(window, {themeAttach, themeDetach, themeChanged, themeRefreshBoard, themePanel, themeMove, themeGameEnd});
 })();

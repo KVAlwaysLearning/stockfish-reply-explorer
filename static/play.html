@@ -2802,6 +2802,7 @@ function viewGame(v, gid) {
       else if ('brq'.includes(mv.piece) && !promo) { if (dur) sfx('slide', 0, .7); if (!cap) sfx('land', T); }
       else if (!cap) sfx('step', T);
       if (cap) { sfx('capture', T); sfx('dust', T + .06, .8); }
+      window.themeMove && themeMove({cap, check: after.in_check(), col: tc, row: tr});
       if (promo) { sfx('grow', T); sfx('sparkle', T + .45); }
       if (after.in_check() && !mated) { sfx('check', T + .08); sfx('ignite', T + .15, .9); boardEl.classList.remove('flash'); void boardEl.offsetWidth; boardEl.classList.add('flash'); }
     }
@@ -2910,12 +2911,13 @@ function viewGame(v, gid) {
     if (over && G.reason === 'checkmate' && atEnd && FX.anim) {
       if (!mate) {
         mate = {k: kingIdx(c, turn), phase: endFresh ? 0 : 3, timers: []};
-        if (endFresh) { endDone = true; mateSequence(top); } else setHalf('scorched ' + (top ? 'top' : 'bottom'));
+        if (endFresh) { endDone = true; mateSequence(top); window.themeGameEnd && setTimeout(themeGameEnd, 3200); } else setHalf('scorched ' + (top ? 'top' : 'bottom'));
         redrawBoard();
       } else if (mate.phase === 3 && !fxl.querySelector('.fxhalf')) setHalf('scorched ' + (top ? 'top' : 'bottom'));
     } else if (mate && !atEnd) { setHalf(''); }
     if (over && endFresh && !endDone) {
       endDone = true;
+      window.themeGameEnd && setTimeout(themeGameEnd, 700);
       if (G.result === '1/2-1/2') sfx('draw');
       if (G.reason === 'checkmate' && !FX.anim) sfx('thunder');
       if (G.reason !== 'checkmate' || !FX.anim) setTimeout(resultRain, 350);
